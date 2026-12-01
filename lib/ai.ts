@@ -4,20 +4,7 @@ const REQUEST_TIMEOUT_MS = 60_000
 
 let client: GoogleGenAI | null = null
 
-/* const GEMINI_API_KEY = process.env.GEMINI_API_KEY
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash"
 
-const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY })
-
-export async function callGemini(content: string) {
-  const response = await ai.models.generateContent({
-    model: GEMINI_MODEL,
-    contents: content,
-  })
-
-  console.log(response.text)
-}
- */
 function getClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) throw new Error("GEMINI_API_KEY is not set")

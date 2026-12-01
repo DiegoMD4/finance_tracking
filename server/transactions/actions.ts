@@ -8,8 +8,13 @@ import {
 } from "@/app/(app)/transactions/schema"
 import { db } from "@/db"
 import { importBatches, transactions } from "@/db/schema/schema"
-import { getDefaultCategory } from "@/server/categories/queries"
+import {
+  getCategoriesForUser,
+  getDefaultCategory,
+  getCategoryById,
+} from "@/server/categories/queries"
 import { getBankAccountById } from "@/server/bank-accounts/queries"
+import { DEFAULT_CATEGORY_NAME } from "@/lib/categories"
 import { getUserById } from "@/server/users/queries"
 import {
   getDedupeKeysByHashes,
@@ -39,16 +44,32 @@ import { getExchangeRate } from "@/lib/currency"
 import { buildDedupeHash } from "@/lib/transactions/dedupe-hash"
 import { canonicalAmount, normalizeForHash } from "@/lib/transactions/dedupe"
 
-const resolveCategoryId = async (rawCategoryId: string, userId: number) => {
-  const parsedCategoryId = Number(rawCategoryId)
+type CategoryResolution =
+  | { ok: true; categoryId: number }
+  | { ok: false; message: string }
 
-  if (parsedCategoryId) {
-    return parsedCategoryId
+const resolveCategoryId = async (
+  rawCategoryId: string,
+  userId: number
+): Promise<CategoryResolution> => {
+  const trimmed = rawCategoryId.trim()
+
+  // Sin categoría elegida: usar la default (comportamiento actual).
+  if (!trimmed) {
+    const defaultCategory = await getDefaultCategory(userId)
+    return defaultCategory.ok
+      ? { ok: true, categoryId: defaultCategory.data }
+      : { ok: false, message: "Default category not found" }
   }
 
-  const defaultCategory = await getDefaultCategory(userId)
+  if (!/^\d+$/.test(trimmed)) {
+    return { ok: false, message: "Category is invalid" }
+  }
 
-  return defaultCategory.ok ? defaultCategory.data : parsedCategoryId
+  const category = await getCategoryById({ id: Number(trimmed) })
+  return category.ok
+    ? { ok: true, categoryId: category.data.categoryId }
+    : { ok: false, message: "Category not found" }
 }
 
 export const createTransaction = async (
@@ -136,6 +157,17 @@ export const createTransaction = async (
     }
   }
 
+  // Validar que la categoría exista y pertenezca al usuario (o sea global).
+  const categoryResult = await resolveCategoryId(rawFields.categoryId, userId)
+  if (!categoryResult.ok) {
+    return {
+      success: false,
+      message: categoryResult.message,
+      error: { categoryId: categoryResult.message },
+      fields: rawFields,
+    }
+  }
+
   try {
     await db.insert(transactions).values({
       userId,
@@ -148,7 +180,7 @@ export const createTransaction = async (
       transactionType,
       transactionDescription,
       transactionDate,
-      categoryId: await resolveCategoryId(rawFields.categoryId, userId),
+      categoryId: categoryResult.categoryId,
     })
 
     revalidatePath("/transactions")
@@ -291,6 +323,17 @@ export const updateTransaction = async (
     }
   }
 
+  // Validar que la categoría exista y pertenezca al usuario (o sea global).
+  const categoryResult = await resolveCategoryId(rawFields.categoryId, userId)
+  if (!categoryResult.ok) {
+    return {
+      success: false,
+      message: categoryResult.message,
+      error: { categoryId: categoryResult.message },
+      fields: rawFields,
+    }
+  }
+
   try {
     await db
       .update(transactions)
@@ -304,7 +347,7 @@ export const updateTransaction = async (
         transactionType,
         transactionDescription,
         transactionDate,
-        categoryId: await resolveCategoryId(rawFields.categoryId, userId),
+        categoryId: categoryResult.categoryId,
       })
       .where(
         and(eq(transactions.id, transactionId), eq(transactions.userId, userId))
@@ -450,12 +493,6 @@ export const createBulkTransactions = async (
     }
   }
 
-  // Resolver categoría por defecto una sola vez para todas las filas
-  const defaultCategoryResult = await getDefaultCategory(userId)
-  const defaultCategoryId = defaultCategoryResult.ok
-    ? defaultCategoryResult.data
-    : null
-
   // Parsear el JSON de transacciones
   let rawRows: unknown[]
   try {
@@ -471,6 +508,32 @@ export const createBulkTransactions = async (
   if (rawRows.length === 0) {
     return failure("No transactions to save")
   }
+
+  // Cargar categorías del usuario (y globales) una sola vez para todo el lote.
+  // Sirven tanto como whitelist de categoryId permitidos como fuente del default.
+  const categoriesResult = await getCategoriesForUser(userId)
+  if (!categoriesResult.ok) {
+    return failure(categoriesResult.error?.message ?? "Couldn't load categories")
+  }
+  if (categoriesResult.data.length === 0) {
+    return failure("No categories available to assign")
+  }
+
+  const allowedCategoryIds = new Set<number>(
+    categoriesResult.data.map((category) => category.categoryId)
+  )
+
+  const defaultCategory =
+    categoriesResult.data.find(
+      (category) =>
+        category.name === DEFAULT_CATEGORY_NAME && category.userId === userId
+    ) ??
+    categoriesResult.data.find(
+      (category) =>
+        category.name === DEFAULT_CATEGORY_NAME && category.userId === null
+    )
+
+  const defaultCategoryId = defaultCategory?.categoryId ?? null
 
   // Validar cada fila de forma independiente
   const validRows: Array<{
@@ -540,6 +603,17 @@ export const createBulkTransactions = async (
         row: rowNumber,
         error:
           "Category is required: select one or configure a default category",
+      })
+      continue
+    }
+
+    if (!allowedCategoryIds.has(categoryId)) {
+      rowResults.push({
+        success: false,
+        status: "failed",
+        tempId,
+        row: rowNumber,
+        error: "Invalid category",
       })
       continue
     }

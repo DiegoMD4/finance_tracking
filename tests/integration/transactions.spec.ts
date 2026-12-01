@@ -942,6 +942,121 @@ describe("createBulkTransactions", () => {
       insertSpy.mockRestore()
     }
   })
+
+  it("T-27: rechaza una fila con categoryId de otro usuario", async () => {
+    // Dado: un usuario autenticado y una categoría que pertenece a otro usuario
+    const { userId, accountId } = await setupBulkUser("t27@test.com")
+    const otherId = await createTestUser("t27-other@test.com")
+    const foreignCategoryId = await insertTestCategory(otherId, {
+      name: "Categoría ajena",
+    })
+    const rows = [
+      buildBulkRow(0),
+      buildBulkRow(1, { categoryId: String(foreignCategoryId) }),
+    ]
+
+    // Cuando: se guarda el lote con una categoría de otro usuario
+    const result = await createBulkTransactions(
+      null,
+      buildBulkFormData({ accountId, rows })
+    )
+
+    // Entonces: la fila con categoría ajena falla y la válida se guarda
+    expect(result?.success).toBe(false)
+    expect(result?.saved).toBe(1)
+    expect(result?.failed).toBe(1)
+    expect(result?.rows).toHaveLength(1)
+    const failedRow = result!.rows.find((r) => r.status === "failed")
+    expect(failedRow?.tempId).toBe("temp-1")
+    expect(failedRow?.error).toBe("Invalid category")
+
+    // Y: solo la fila válida quedó persistida, con la categoría por defecto
+    const saved = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.userId, userId))
+    expect(saved).toHaveLength(1)
+    expect(saved[0].categoryId).not.toBe(foreignCategoryId)
+  })
+
+  it("T-28: rechaza una fila con categoryId inexistente", async () => {
+    // Dado: un usuario autenticado y un categoryId que no existe
+    const { userId, accountId } = await setupBulkUser("t28@test.com")
+    const rows = [
+      buildBulkRow(0),
+      buildBulkRow(1, { categoryId: "999999" }),
+    ]
+
+    // Cuando: se guarda el lote con una categoría inexistente
+    const result = await createBulkTransactions(
+      null,
+      buildBulkFormData({ accountId, rows })
+    )
+
+    // Entonces: la fila inexistente falla y la válida se guarda
+    expect(result?.success).toBe(false)
+    expect(result?.saved).toBe(1)
+    expect(result?.failed).toBe(1)
+    const failedRow = result!.rows.find((r) => r.status === "failed")
+    expect(failedRow?.tempId).toBe("temp-1")
+    expect(failedRow?.error).toBe("Invalid category")
+
+    // Y: solo la fila válida quedó persistida
+    const saved = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.userId, userId))
+    expect(saved).toHaveLength(1)
+    expect(saved[0].categoryId).not.toBe(999999)
+  })
+
+  it("T-29: guarda una fila con categoryId válida del usuario", async () => {
+    // Dado: un usuario con cuenta y una categoría propia (no la default)
+    const { userId, accountId } = await setupBulkUser("t29@test.com")
+    const categoryId = await insertTestCategory(userId, { name: "Comida" })
+    const rows = [buildBulkRow(0, { categoryId: String(categoryId) })]
+
+    // Cuando: se guarda el lote con una categoría válida
+    const result = await createBulkTransactions(
+      null,
+      buildBulkFormData({ accountId, rows })
+    )
+
+    // Entonces: se guarda con la categoría elegida
+    expect(result?.success).toBe(true)
+    expect(result?.saved).toBe(1)
+    expect(result?.failed).toBe(0)
+
+    const saved = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.userId, userId))
+    expect(saved).toHaveLength(1)
+    expect(saved[0].categoryId).toBe(categoryId)
+  })
+
+  it("T-30: rechaza el lote completo cuando no hay categorías disponibles", async () => {
+    // Dado: un usuario autenticado sin ninguna categoría (ni default ni global)
+    const userId = await createTestUser("t30@test.com")
+    session.userId = userId
+    const accountId = await insertTestAccount(userId)
+    const rows = [buildBulkRow(0)]
+
+    // Cuando: se intenta guardar el lote
+    const result = await createBulkTransactions(
+      null,
+      buildBulkFormData({ accountId, rows })
+    )
+
+    // Entonces: se rechaza temprano antes de insertar nada
+    expect(result?.success).toBe(false)
+    expect(result?.message).toBe("No categories available to assign")
+    expect(result?.saved).toBe(0)
+    expect(result?.failed).toBe(0)
+
+    const saved = await db.select().from(transactions)
+    expect(saved).toHaveLength(0)
+  })
 })
 
 describe("transactions queries", () => {

@@ -6,12 +6,9 @@ import { err, ok, type Result } from "@/types/result"
 import type { Category } from "@/types/categories.types"
 import { and, eq, isNull, or } from "drizzle-orm"
 
-export const getCategories = async (): Promise<Result<Category[]>> => {
-  const userId = await getSessionUserId()
-  if (!userId) {
-    return err("unauthorized", "A valid session is required")
-  }
-
+export const getCategoriesForUser = async (
+  userId: number
+): Promise<Result<Category[]>> => {
   try {
     const res = await db
       .select()
@@ -24,6 +21,15 @@ export const getCategories = async (): Promise<Result<Category[]>> => {
     console.error("❌ Error: ", error)
     return err("database", "Couldn't get any categories try it later")
   }
+}
+
+export const getCategories = async (): Promise<Result<Category[]>> => {
+  const userId = await getSessionUserId()
+  if (!userId) {
+    return err("unauthorized", "A valid session is required")
+  }
+
+  return getCategoriesForUser(userId)
 }
 
 export const getCategoryById = async ({
