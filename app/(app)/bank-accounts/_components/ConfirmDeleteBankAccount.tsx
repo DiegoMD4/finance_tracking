@@ -3,6 +3,7 @@
 import { AlertDialogDestructive } from "@/components/ui/alert-dialog-destructive"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 
 import { deleteBankAccount } from "../../../../server/bank-accounts/actions"
 
@@ -19,6 +20,8 @@ export default function ConfirmDeleteBankAccount({
   open,
   onOpenChange,
 }: ConfirmDeleteBankAccountProps) {
+  const t = useTranslations("BankAccounts.delete")
+  const tRoot = useTranslations()
   const router = useRouter()
 
   const handleDelete = async () => {
@@ -26,27 +29,30 @@ export default function ConfirmDeleteBankAccount({
       const res = await deleteBankAccount(bankAccountId)
 
       if (res?.success) {
-        toast.success("Bank account deleted")
+        const message = res.messageKey ? tRoot(res.messageKey) : res.message
+        toast.success(message)
         router.push("/bank-accounts")
       } else {
-        toast.error(res?.message || "Unknown error")
+        const message = res?.messageKey ? tRoot(res.messageKey) : res?.message
+        toast.error(message || t("error"))
       }
     } catch (error) {
       console.error(error)
-      toast.error("An error occurred, try again")
+      toast.error(t("error"))
     }
   }
 
-  const itemName = bankAccountName ?? "bank account"
+  const itemName = bankAccountName ?? t("defaultName")
 
   return (
     <AlertDialogDestructive
       open={open}
       onOpenChange={onOpenChange}
-      title={`Delete ${itemName}?`}
-      description="This will permanently delete this bank account. This can't be undone."
-      cancelLabel="Cancel"
-      actionLabel="Delete"
+      title={t("title", { name: itemName })}
+      description={t("description")}
+      cancelLabel={t("cancel")}
+      actionLabel={t("delete")}
+      actionLoadingLabel={t("deleting")}
       onAction={handleDelete}
     />
   )

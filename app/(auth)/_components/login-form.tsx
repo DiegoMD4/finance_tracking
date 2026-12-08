@@ -21,10 +21,11 @@ import {
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
 
-import { useActionState, useEffect, useTransition } from "react"
+import { useActionState, useEffect, useRef, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { toast } from "sonner"
+import { useTranslations } from "next-intl"
 
 import { loginAsDemo, loginUser } from "@/server/users/actions"
 
@@ -33,28 +34,36 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"div">) {
   const router = useRouter()
+  const t = useTranslations("Auth.login")
+  const tTerms = useTranslations("Auth.terms")
+  const tRoot = useTranslations()
   const [isDemoPending, startTransition] = useTransition()
   const [state, formAction, isPending] = useActionState(loginUser, null)
 
+  // Evita repetir el toast si un re-render cambia la identidad del traductor.
+  const lastHandledState = useRef<typeof state>(null)
+
   useEffect(() => {
-    if (!state) return
+    if (!state || state === lastHandledState.current) return
+
+    lastHandledState.current = state
+
+    const message = state.messageKey ? tRoot(state.messageKey) : state.message
 
     if (state.success) {
-      toast.success(state.message)
+      toast.success(message)
       router.push("/dashboard")
     } else {
-      toast.error(state.message)
+      toast.error(message)
     }
-  }, [state, router])
+  }, [state, router, tRoot])
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">Welcome back</CardTitle>
-          <CardDescription>
-            Login with your Apple or Google account
-          </CardDescription>
+          <CardTitle className="text-xl">{t("title")}</CardTitle>
+          <CardDescription>{t("description")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form action={formAction}>
@@ -67,7 +76,7 @@ export function LoginForm({
                       fill="currentColor"
                     />
                   </svg>
-                  Login with Apple
+                  {t("apple")}
                 </Button>
                 <Button variant="outline" type="button">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -76,14 +85,14 @@ export function LoginForm({
                       fill="currentColor"
                     />
                   </svg>
-                  Login with Google
+                  {t("google")}
                 </Button>
               </Field>
               <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
-                Or continue with
+                {t("orContinueWith")}
               </FieldSeparator>
               <Field>
-                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <FieldLabel htmlFor="email">{t("email")}</FieldLabel>
                 <Input
                   id="email"
                   name="email"
@@ -93,16 +102,18 @@ export function LoginForm({
                   defaultValue={state?.fields?.email}
                   aria-invalid={!!state?.error?.email}
                 />
-                <FieldError>{state?.error?.email}</FieldError>
+                <FieldError>
+                  {state?.error?.email ? tRoot(state.error.email) : null}
+                </FieldError>
               </Field>
               <Field>
                 <div className="flex items-center">
-                  <FieldLabel htmlFor="password">Password</FieldLabel>
+                  <FieldLabel htmlFor="password">{t("password")}</FieldLabel>
                   <a
                     href="#"
                     className="ml-auto text-sm underline-offset-4 hover:underline"
                   >
-                    Forgot your password?
+                    {t("forgotPassword")}
                   </a>
                 </div>
                 <PasswordInput
@@ -111,7 +122,9 @@ export function LoginForm({
                   autoComplete="current-password"
                   aria-invalid={!!state?.error?.password}
                 />
-                <FieldError>{state?.error?.password}</FieldError>
+                <FieldError>
+                  {state?.error?.password ? tRoot(state.error.password) : null}
+                </FieldError>
               </Field>
               <Field>
                 <Button
@@ -119,7 +132,7 @@ export function LoginForm({
                   className="cursor-pointer"
                   disabled={isPending}
                 >
-                  {isPending ? "Logging in..." : "Login"}
+                  {isPending ? t("submitting") : t("submit")}
                 </Button>
                 <Button
                   type="button"
@@ -128,11 +141,11 @@ export function LoginForm({
                   disabled={isPending || isDemoPending}
                   onClick={() => startTransition(() => loginAsDemo())}
                 >
-                  {isDemoPending ? "Entering demo..." : "Try demo"}
+                  {isDemoPending ? t("demoSubmitting") : t("demo")}
                 </Button>
                 <FieldDescription className="text-center">
-                  Don&apos;t have an account?{" "}
-                  <Link href="/signup">Sign up</Link>
+                  {t("noAccount")}{" "}
+                  <Link href="/signup">{t("signup")}</Link>
                 </FieldDescription>
               </Field>
             </FieldGroup>
@@ -140,8 +153,8 @@ export function LoginForm({
         </CardContent>
       </Card>
       <FieldDescription className="px-6 text-center">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
+        {tTerms("prefix")} <a href="#">{tTerms("termsOfService")}</a>{" "}
+        {tTerms("and")} <a href="#">{tTerms("privacyPolicy")}</a>.
       </FieldDescription>
     </div>
   )

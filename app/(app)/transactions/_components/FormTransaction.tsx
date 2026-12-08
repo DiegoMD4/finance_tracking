@@ -30,8 +30,9 @@ import {
 } from "@/types/transactions.types"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useActionState, useEffect, useMemo } from "react"
+import { useActionState, useEffect, useMemo, useRef } from "react"
 import { toast } from "sonner"
+import { useTranslations } from "next-intl"
 
 
 interface FormTransactionProps {
@@ -47,6 +48,9 @@ export default function FormTransaction({
   transaction,
   formType = "NEW",
 }: FormTransactionProps) {
+  const t = useTranslations("Transactions.form")
+  const tTypes = useTranslations("Transactions.types")
+  const tRoot = useTranslations()
   const router = useRouter()
   const hasAccounts = useMemo(() => bankAccounts.length > 0, [bankAccounts])
 
@@ -59,17 +63,24 @@ export default function FormTransaction({
 
   const [state, formAction, isPending] = useActionState(formDispatcher, null)
 
+  // Evita repetir el toast si un refresh cambia la identidad del traductor.
+  const lastHandledState = useRef<typeof state>(null)
+
   useEffect(() => {
-    if (!state) return
+    if (!state || state === lastHandledState.current) return
+
+    lastHandledState.current = state
+
+    const message = state.messageKey ? tRoot(state.messageKey) : state.message
 
     if (state.success) {
-      toast.success(state.message)
+      toast.success(message)
       router.push("/transactions")
       return
     }
 
-    toast.error(state.message)
-  }, [state, router])
+    toast.error(message)
+  }, [state, router, tRoot])
 
   const handleAmountChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const inputValue = event.target.value
@@ -82,11 +93,9 @@ export default function FormTransaction({
       <div className="grid grid-cols-1 gap-y-4 md:grid-cols-2">
         <span>
           <FieldLegend>
-            {formType === "NEW" ? "New Transaction" : "Transaction detail"}
+            {formType === "NEW" ? t("newTitle") : t("detailTitle")}
           </FieldLegend>
-          <FieldDescription>
-            Register income and expenses to keep your account balances updated
-          </FieldDescription>
+          <FieldDescription>{t("description")}</FieldDescription>
         </span>
       </div>
 
@@ -99,7 +108,9 @@ export default function FormTransaction({
           <FieldSet>
             <FieldGroup className="grid grid-cols-1 md:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="checkout-account">Bank account</FieldLabel>
+                <FieldLabel htmlFor="checkout-account">
+                  {t("bankAccount")}
+                </FieldLabel>
                 <Select
                   name="accountId"
                   defaultValue={
@@ -115,8 +126,8 @@ export default function FormTransaction({
                     <SelectValue
                       placeholder={
                         hasAccounts
-                          ? "Select an account"
-                          : "No bank accounts available for this user"
+                          ? t("selectAccount")
+                          : t("noAccountsPlaceholder")
                       }
                     />
                   </SelectTrigger>
@@ -127,7 +138,7 @@ export default function FormTransaction({
                           key={account.id}
                           value={account.id.toString()}
                         >
-                          {account.accountName || "Unnamed account"} -{" "}
+                          {account.accountName || t("unnamedAccount")} -{" "}
                           {account.bankName}
                         </SelectItem>
                       ))}
@@ -135,17 +146,18 @@ export default function FormTransaction({
                   </SelectContent>
                 </Select>
                 {!hasAccounts && (
-                  <FieldDescription>
-                    You need at least one bank account before creating a
-                    transaction.
-                  </FieldDescription>
+                  <FieldDescription>{t("noAccountsHint")}</FieldDescription>
                 )}
-                <FieldError>{state?.error?.accountId}</FieldError>
+                <FieldError>
+                  {state?.error?.accountId
+                    ? tRoot(state.error.accountId)
+                    : null}
+                </FieldError>
               </Field>
 
               <Field>
                 <FieldLabel htmlFor="checkout-transaction-type">
-                  Transaction type
+                  {t("transactionType")}
                 </FieldLabel>
                 <Select
                   name="transactionType"
@@ -158,20 +170,32 @@ export default function FormTransaction({
                     id="checkout-transaction-type"
                     aria-invalid={!!state?.error?.transactionType}
                   >
-                    <SelectValue placeholder="Select a transaction type" />
+                    <SelectValue
+                      placeholder={t("transactionTypePlaceholder")}
+                    />
                   </SelectTrigger>
                   <SelectContent position="popper">
                     <SelectGroup>
-                      <SelectItem value="income">Income</SelectItem>
-                      <SelectItem value="expense">Expense</SelectItem>
+                      <SelectItem value="income">
+                        {tTypes("income")}
+                      </SelectItem>
+                      <SelectItem value="expense">
+                        {tTypes("expense")}
+                      </SelectItem>
                     </SelectGroup>
                   </SelectContent>
                 </Select>
-                <FieldError>{state?.error?.transactionType}</FieldError>
+                <FieldError>
+                  {state?.error?.transactionType
+                    ? tRoot(state.error.transactionType)
+                    : null}
+                </FieldError>
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="checkout-amount">Amount</FieldLabel>
+                <FieldLabel htmlFor="checkout-amount">
+                  {t("amount")}
+                </FieldLabel>
                 <Input
                   id="checkout-amount"
                   name="amount"
@@ -181,14 +205,14 @@ export default function FormTransaction({
                   onChange={handleAmountChange}
                   aria-invalid={!!state?.error?.amount}
                 />
-                <FieldDescription>
-                  Use up to 2 decimals. Examples: 100 or 150.25
-                </FieldDescription>
-                <FieldError>{state?.error?.amount}</FieldError>
+                <FieldDescription>{t("amountHint")}</FieldDescription>
+                <FieldError>
+                  {state?.error?.amount ? tRoot(state.error.amount) : null}
+                </FieldError>
               </Field>
               <Field>
                 <FieldLabel htmlFor="checkout-transaction-currency">
-                  Currency
+                  {t("currency")}
                 </FieldLabel>
                 <Select
                   name="transactionCurrency"
@@ -202,36 +226,44 @@ export default function FormTransaction({
                     id="checkout-transaction-currency"
                     aria-invalid={!!state?.error?.transactionCurrency}
                   >
-                    <SelectValue placeholder="Select currency" />
+                    <SelectValue placeholder={t("currencyPlaceholder")} />
                   </SelectTrigger>
                   <SelectContent position="popper">
                     <SelectGroup>
                       <SelectItem value="HNL">
-                        HNL — Lempira hondureño
+                        {t("currencyOptions.HNL")}
                       </SelectItem>
-                      <SelectItem value="USD">USD — US Dollar</SelectItem>
-                      <SelectItem value="EUR">EUR — Euro</SelectItem>
+                      <SelectItem value="USD">
+                        {t("currencyOptions.USD")}
+                      </SelectItem>
+                      <SelectItem value="EUR">
+                        {t("currencyOptions.EUR")}
+                      </SelectItem>
                     </SelectGroup>
                   </SelectContent>
                 </Select>
-                <FieldDescription>
-                  The currency in which this transaction amount was captured.
-                </FieldDescription>
-                <FieldError>{state?.error?.transactionCurrency}</FieldError>
+                <FieldDescription>{t("currencyHint")}</FieldDescription>
+                <FieldError>
+                  {state?.error?.transactionCurrency
+                    ? tRoot(state.error.transactionCurrency)
+                    : null}
+                </FieldError>
               </Field>
               <Field>
                 <DatePickerSimple
-                  label="Transaction date"
+                  label={t("transactionDate")}
                   name="transactionDate"
                 />
-                <FieldDescription>
-                  The day you did this transaction
-                </FieldDescription>
-                <FieldError>{state?.error?.transactionDate}</FieldError>
+                <FieldDescription>{t("transactionDateHint")}</FieldDescription>
+                <FieldError>
+                  {state?.error?.transactionDate
+                    ? tRoot(state.error.transactionDate)
+                    : null}
+                </FieldError>
               </Field>
               <Field>
                 <FieldLabel htmlFor="checkout-categoryId">
-                  Transaction category
+                  {t("category")}
                 </FieldLabel>
                 <Select
                   name="categoryId"
@@ -244,7 +276,7 @@ export default function FormTransaction({
                     id="checkout-categoryId"
                     aria-invalid={!!state?.error?.categoryId}
                   >
-                    <SelectValue placeholder="Select a transaction category">
+                    <SelectValue placeholder={t("categoryPlaceholder")}>
                       {transaction?.categoryName}
                     </SelectValue>
                   </SelectTrigger>
@@ -261,28 +293,33 @@ export default function FormTransaction({
                     </SelectGroup>
                   </SelectContent>
                 </Select>
-                <FieldError>{state?.error?.categoryId}</FieldError>
+                <FieldError>
+                  {state?.error?.categoryId
+                    ? tRoot(state.error.categoryId)
+                    : null}
+                </FieldError>
               </Field>
 
               <Field className="md:col-span-2">
                 <FieldLabel htmlFor="checkout-description">
-                  Description
+                  {t("descriptionField")}
                 </FieldLabel>
                 <Input
                   id="checkout-description"
                   name="transactionDescription"
-                  placeholder="Optional transaction note"
+                  placeholder={t("descriptionPlaceholder")}
                   defaultValue={
                     transaction?.transactionDescription ??
                     state?.fields?.transactionDescription
                   }
                   aria-invalid={!!state?.error?.transactionDescription}
                 />
-                <FieldDescription>
-                  Optional. Include context like payment method or category
-                  details.
-                </FieldDescription>
-                <FieldError>{state?.error?.transactionDescription}</FieldError>
+                <FieldDescription>{t("descriptionHint")}</FieldDescription>
+                <FieldError>
+                  {state?.error?.transactionDescription
+                    ? tRoot(state.error.transactionDescription)
+                    : null}
+                </FieldError>
               </Field>
             </FieldGroup>
           </FieldSet>
@@ -295,7 +332,7 @@ export default function FormTransaction({
                 className="cursor-pointer"
                 disabled={isPending || !hasAccounts}
               >
-                {isPending ? "Submitting" : "Submit"}
+                {isPending ? t("submitting") : t("submit")}
               </Button>
             )}
 
@@ -307,7 +344,7 @@ export default function FormTransaction({
               disabled={isPending}
             >
               <Link href="/transactions" className="cursor-pointer">
-                Cancel
+                {t("cancel")}
               </Link>
             </Button>
           </Field>

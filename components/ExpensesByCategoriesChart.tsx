@@ -25,14 +25,9 @@ import {
   type Currency,
 } from "@/lib/utils"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useLocale, useTranslations } from "next-intl"
 
 export const description = "A horizontal bar chart"
-
-const chartConfig = {
-  amount: {
-    label: "Amount",
-  },
-} satisfies ChartConfig
 
 interface ExpensesByCategoriesChartProps {
   data:
@@ -50,6 +45,15 @@ export function ExpensesByCategoryChart({
   data,
   currency,
 }: ExpensesByCategoriesChartProps) {
+  const t = useTranslations("Dashboard.expensesByCategory")
+  const locale = useLocale()
+
+  const chartConfig = {
+    amount: {
+      label: t("amount"),
+    },
+  } satisfies ChartConfig
+
   const newChartData = (data ?? []).map((item) => ({
     category: item.categoryName,
     amount: item.total_amount,
@@ -59,7 +63,7 @@ export function ExpensesByCategoryChart({
 
   const isMobile = useIsMobile()
   const formatAxisAmount = (value: number | string) =>
-    formatCompactCurrency(value, currency)
+    formatCompactCurrency(value, currency, locale)
 
   const renderCategoryTick = (props: {
     x: string | number
@@ -106,19 +110,22 @@ export function ExpensesByCategoryChart({
     return <Rectangle {...rectangleProps} fill={fill} />
   }
 
-  const categoryWithHighestValue = () => {
-    const top = newChartData.reduce(
-      (max, item) => (Number(item.amount) > Number(max.amount) ? item : max),
-      newChartData[0] ?? { amount: -Infinity, category: undefined }
-    )
-    return { highestValue: top.amount, categoryName: top.category }
-  }
+  const topCategory =
+    newChartData.length > 0
+      ? newChartData.reduce(
+          (max, item) =>
+            Number(item.amount) > Number(max.amount) ? item : max,
+          newChartData[0]
+        )
+      : null
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Expenses by category</CardTitle>
-        <CardDescription>Throughout {new Date().getFullYear()}</CardDescription>
+        <CardTitle>{t("title")}</CardTitle>
+        <CardDescription>
+          {t("description", { year: new Date().getFullYear() })}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer
@@ -164,7 +171,7 @@ export function ExpensesByCategoryChart({
                         {item.payload.category}
                       </span>
                       <span className="font-mono font-medium text-foreground">
-                        {formatCurrency(value as number, currency)}
+                        {formatCurrency(value as number, currency, locale)}
                       </span>
                     </div>
                   )}
@@ -176,15 +183,24 @@ export function ExpensesByCategoryChart({
         </ChartContainer>
       </CardContent>
       <CardFooter className="flex-col items-start gap-2 text-sm">
-        <div className="flex gap-2 leading-none font-medium">
-          {`The category in which you spend the most is
-          ${categoryWithHighestValue().categoryName} 
-             with ${formatCurrency(categoryWithHighestValue().highestValue, currency)}`}
-          <TrendingUp className="h-4 w-4" />
-        </div>
-        <div className="leading-none text-muted-foreground">
-          Showing total amount within this year
-        </div>
+        {topCategory ? (
+          <>
+            <div className="flex gap-2 leading-none font-medium">
+              {t("topCategory", {
+                category: topCategory.category,
+                amount: formatCurrency(topCategory.amount, currency, locale),
+              })}
+              <TrendingUp className="h-4 w-4" />
+            </div>
+            <div className="leading-none text-muted-foreground">
+              {t("showingTotal")}
+            </div>
+          </>
+        ) : (
+          <div className="leading-none text-muted-foreground">
+            {t("empty")}
+          </div>
+        )}
       </CardFooter>
     </Card>
   )

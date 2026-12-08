@@ -1,3 +1,5 @@
+import { getLocale, getTranslations } from "next-intl/server"
+
 import { ExpensesByCategoryChart } from "@/components/ExpensesByCategoriesChart"
 import { IncomesExpensesChart } from "@/components/IncomesExpensesChart"
 
@@ -9,7 +11,7 @@ import {
   computeProjectedSpend,
 } from "@/lib/dashboard/metrics"
 import { requireUserId } from "@/lib/jwt"
-import { formatCurrency, type Currency } from "@/lib/utils"
+import { formatCurrency, formatPercent, type Currency } from "@/lib/utils"
 import {
   getExpensesByCategories,
   getFundsDistribution,
@@ -35,13 +37,10 @@ type QueryError = {
 
 export const revalidate = 60
 
-function formatSignedPercent(value: number) {
-  const rounded = Number(value.toFixed(1))
-  return `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)}%`
-}
-
 export default async function Page() {
   const userId = await requireUserId()
+  const t = await getTranslations("Dashboard")
+  const locale = await getLocale()
 
   const currencyResult = await getUserDefaultCurrency(userId)
   const currency: Currency =
@@ -114,7 +113,11 @@ export default async function Page() {
   const runwayValue =
     runway.days === null
       ? "—"
-      : `${runway.days}${runway.capped ? "+" : ""} ${runway.days === 1 ? "day" : "days"}`
+      : runway.capped
+        ? t("cashRunway.daysCapped", { days: runway.days })
+        : t("cashRunway.days", { days: runway.days })
+
+  const currentDay = pace?.currentDay ?? 0
 
   return (
     <section>
@@ -128,24 +131,24 @@ export default async function Page() {
           <section className="flex min-h-0 flex-col gap-y-4">
             <MetricCard
               icon={<FaMoneyBills className="text-primary" size={24} />}
-              label="TOTAL NET BALANCE"
-              value={formatCurrency(totalBalance, currency)}
+              label={t("metrics.totalNetBalance")}
+              value={formatCurrency(totalBalance, currency, locale)}
               valueClassName={balanceTone}
             />
             <MetricCard
               icon={<IoCalendarNumber className="text-primary" size={24} />}
-              label="DAILY SPENT AVERAGE"
+              label={t("metrics.dailySpentAverage")}
               value={
-                <span>{formatCurrency(pace?.dailyAverage ?? 0, currency)}</span>
+                <span>
+                  {formatCurrency(pace?.dailyAverage ?? 0, currency, locale)}
+                </span>
               }
               footer={
                 <>
-                  This month&apos;s total spent:
-                  {" " + formatCurrency(pace?.monthTotal ?? 0, currency)} •{" "}
-                  {(pace?.currentDay ?? 0) > 1
-                    ? `${pace?.currentDay ?? 0} days `
-                    : `${pace?.currentDay ?? 0} day `}
-                  tracked
+                  {t("dailySpent.totalSpent")}
+                  {" " + formatCurrency(pace?.monthTotal ?? 0, currency, locale)}{" "}
+                  •{" "}
+                  {t("dailySpent.daysTracked", { days: currentDay })}
                 </>
               }
             />
@@ -158,31 +161,31 @@ export default async function Page() {
         <div className="grid auto-rows-min gap-4 md:grid-cols-3">
           <MetricCard
             icon={<FaWallet className="text-primary" size={24} />}
-            label="MONTHLY NET"
+            label={t("metrics.monthlyNet")}
             value={
-              <span>{formatCurrency(monthlyNet?.net ?? 0, currency)}</span>
+              <span>{formatCurrency(monthlyNet?.net ?? 0, currency, locale)}</span>
             }
             valueClassName={netTone}
             footer={
               monthlyNet ? (
                 <>
                   {monthlyNet.deltaPercent !== null
-                    ? formatSignedPercent(monthlyNet.deltaPercent)
-                    : formatCurrency(monthlyNet.delta, currency)}{" "}
-                  vs same period last month
+                    ? formatPercent(monthlyNet.deltaPercent, locale)
+                    : formatCurrency(monthlyNet.delta, currency, locale)}{" "}
+                  {t("monthlyNet.vsLastMonth")}
                   {monthlyNet.savingsRate !== null
-                    ? ` · ${formatSignedPercent(monthlyNet.savingsRate)} savings rate`
+                    ? ` · ${formatPercent(monthlyNet.savingsRate, locale)} ${t("monthlyNet.savingsRate")}`
                     : ""}
                 </>
               ) : (
-                "No data for this month"
+                t("noDataThisMonth")
               )
             }
           />
 
           <MetricCard
             icon={<FaHourglassHalf className="text-primary" size={24} />}
-            label="CASH RUNWAY"
+            label={t("metrics.cashRunway")}
             value={<span>{runwayValue}</span>}
             valueClassName={
               runway.days !== null && runway.days < 30
@@ -191,17 +194,19 @@ export default async function Page() {
             }
             footer={
               runway.days === null
-                ? "No spending recorded this month"
-                : `at current spending pace · ${formatCurrency(totalBalance, currency)} available`
+                ? t("noSpendingThisMonth")
+                : t("cashRunway.footer", {
+                    amount: formatCurrency(totalBalance, currency, locale),
+                  })
             }
           />
 
           <MetricCard
             icon={<FaChartLine className="text-primary" size={24} />}
-            label="PROJECTED MONTH SPEND"
+            label={t("metrics.projectedMonthSpend")}
             value={
               <span>
-                {formatCurrency(projection?.projected ?? 0, currency)}
+                {formatCurrency(projection?.projected ?? 0, currency, locale)}
               </span>
             }
             valueClassName="text-foreground"
@@ -218,17 +223,22 @@ export default async function Page() {
                             : undefined
                       }
                     >
-                      {formatSignedPercent(projection.deltaPercent)}
+                      {formatPercent(projection.deltaPercent, locale)}
                     </span>
-                    {" vs last month ("}
-                    {formatCurrency(pace.previousFull.expense, currency)}
-                    {")"}
+                    {" "}
+                    {t("projection.vsLastMonth", {
+                      amount: formatCurrency(
+                        pace.previousFull.expense,
+                        currency,
+                        locale
+                      ),
+                    })}
                   </>
                 ) : (
-                  "No spending last month to compare"
+                  t("projection.noSpendingLastMonth")
                 )
               ) : (
-                "No data for this month"
+                t("noDataThisMonth")
               )
             }
           />

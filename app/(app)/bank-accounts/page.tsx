@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button"
 import { BankAccountsTable } from "./_components/TableBankAccounts"
 import Link from "next/link"
 import { Plus } from "lucide-react"
+import { getTranslations } from "next-intl/server"
 
 import BankAccountsCard from "./_components/CardBanksAccount"
 import { getBankAccountsPaginated } from "../../../server/bank-accounts/queries"
@@ -15,6 +16,7 @@ interface BankAccountsPageProps {
 export default async function BankAccountsPage({
   searchParams,
 }: BankAccountsPageProps) {
+  const t = await getTranslations("BankAccounts")
   const { page, pageSize } = await searchParams
 
   const parsedPage = !page || isNaN(Number(page)) ? 1 : Number(page)
@@ -33,11 +35,11 @@ export default async function BankAccountsPage({
   return (
     <section>
       <header className={"flex flex-row justify-between"}>
-        <h1>Your bank accounts</h1>
+        <h1>{t("title")}</h1>
         <Button asChild>
           <Link href="bank-accounts/new-account" className="gap-x-2">
             <Plus size={16} />
-            {"Add bank account"}
+            {t("add")}
           </Link>
         </Button>
       </header>

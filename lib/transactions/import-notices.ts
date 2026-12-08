@@ -1,6 +1,7 @@
 import type {
   DuplicatePreviewEntry,
   ImportBatchSummary,
+  ImportNotice,
 } from "@/types/transactions.types"
 
 /**
@@ -28,33 +29,29 @@ const formatBatchDate = (date: Date): string => {
   return `${day}/${month}/${date.getUTCFullYear()}`
 }
 
-const plural = (count: number, singular: string, pluralForm: string) =>
-  count === 1 ? singular : pluralForm
-
 export const buildImportNotices = ({
   parserWarnings,
   duplicateMeta,
   omitDuplicates,
   batch,
-}: ImportNoticeInput): string[] => {
-  const notices: string[] = []
+}: ImportNoticeInput): ImportNotice[] => {
+  const notices: ImportNotice[] = []
 
   if (batch) {
     const date = formatBatchDate(batch.createdAt)
 
     if (batch.undoneAt) {
-      notices.push(
-        `This file was imported on ${date} and later undone: importing it again will save the same movements`
-      )
+      notices.push({
+        kind: "key",
+        key: "Transactions.imports.notices.batchUndone",
+        params: { date },
+      })
     } else {
-      const count = batch.savedCount
-      notices.push(
-        `This file was already imported on ${date} (${count} ${plural(
-          count,
-          "transaction",
-          "transactions"
-        )} saved): import it again only if you need to`
-      )
+      notices.push({
+        kind: "key",
+        key: "Transactions.imports.notices.batchAlreadyImported",
+        params: { date, count: batch.savedCount },
+      })
     }
   }
 
@@ -67,28 +64,26 @@ export const buildImportNotices = ({
   }
 
   if (exactCount > 0) {
-    notices.push(
-      `${exactCount} ${plural(exactCount, "row", "rows")} already imported: ${
-        exactCount === 1 ? "it" : "they"
-      } will be ${
-        omitDuplicates
-          ? `skipped as ${plural(exactCount, "duplicate", "duplicates")}`
-          : "saved again"
-      }`
-    )
+    notices.push({
+      kind: "key",
+      key: omitDuplicates
+        ? "Transactions.imports.notices.exactSkipped"
+        : "Transactions.imports.notices.exactKept",
+      params: { count: exactCount },
+    })
   }
 
   if (possibleCount > 0) {
-    notices.push(
-      `${possibleCount} ${plural(
-        possibleCount,
-        "row",
-        "rows"
-      )} may duplicate an existing transaction (no reference to confirm it)`
-    )
+    notices.push({
+      kind: "key",
+      key: "Transactions.imports.notices.possible",
+      params: { count: possibleCount },
+    })
   }
 
-  notices.push(...parserWarnings)
+  for (const warning of parserWarnings) {
+    notices.push({ kind: "text", text: warning })
+  }
 
   return notices
 }

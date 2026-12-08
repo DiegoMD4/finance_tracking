@@ -104,7 +104,7 @@ describe("createBankAccount", () => {
 
     // Entonces: retorna éxito
     expect(result?.success).toBe(true)
-    expect(result?.message).toBe("New bank account added successfully")
+    expect(result?.messageKey).toBe("ServerMessages.bankAccounts.created")
 
     // Y: la cuenta quedó persistida con los datos normalizados
     const [account] = await db
@@ -146,9 +146,11 @@ describe("createBankAccount", () => {
 
     // Entonces: el error apunta solo al número de cuenta
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Validation error")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.bankAccounts.validationError"
+    )
     expect(result?.error?.accountNumber).toBe(
-      "This account number is already registered"
+      "Validation.bankAccounts.accountNumberDuplicate"
     )
     expect(result?.error?.accountName).toBeUndefined()
 
@@ -177,9 +179,11 @@ describe("createBankAccount", () => {
 
     // Entonces: el error apunta solo al nombre de la cuenta
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Validation error")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.bankAccounts.validationError"
+    )
     expect(result?.error?.accountName).toBe(
-      "You already have an account registered with this account name"
+      "Validation.bankAccounts.accountNameDuplicate"
     )
     expect(result?.error?.accountNumber).toBeUndefined()
 
@@ -196,7 +200,7 @@ describe("createBankAccount", () => {
 
     // Entonces: retorna Unauthorized
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Unauthorized: a valid session is required")
+    expect(result?.messageKey).toBe("ServerMessages.errors.unauthorized")
 
     // Y: no se insertó nada
     const rows = await db.select().from(bankAccounts)
@@ -216,9 +220,11 @@ describe("createBankAccount", () => {
 
     // Entonces: Zod rechaza el campo y no se persiste nada
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Invalid form data")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.bankAccounts.invalidFormData"
+    )
     expect(result?.error?.accountNumber).toBe(
-      "Account number must contain only numbers"
+      "Validation.bankAccounts.accountNumberNumeric"
     )
 
     const rows = await db.select().from(bankAccounts)
@@ -272,7 +278,7 @@ describe("updateBankAccount", () => {
 
     // Entonces: retorna éxito
     expect(result?.success).toBe(true)
-    expect(result?.message).toBe("Bank account updated successfully")
+    expect(result?.messageKey).toBe("ServerMessages.bankAccounts.updated")
 
     // Y: todos los campos quedaron actualizados en la base de datos
     const [account] = await db
@@ -302,7 +308,7 @@ describe("updateBankAccount", () => {
 
     // Entonces: retorna error de id faltante
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Missing or invalid Bank Account ID")
+    expect(result?.messageKey).toBe("ServerMessages.bankAccounts.missingId")
   })
 
   it("BA-08: id no numérico retorna error", async () => {
@@ -318,7 +324,7 @@ describe("updateBankAccount", () => {
 
     // Entonces: retorna error de id inválido
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Missing or invalid Bank Account ID")
+    expect(result?.messageKey).toBe("ServerMessages.bankAccounts.missingId")
   })
 
   it("BA-09: sin sesión retorna Unauthorized y no actualiza", async () => {
@@ -338,7 +344,7 @@ describe("updateBankAccount", () => {
 
     // Entonces: retorna Unauthorized
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Unauthorized: a valid session is required")
+    expect(result?.messageKey).toBe("ServerMessages.errors.unauthorized")
 
     // Y: la cuenta no fue modificada
     const [account] = await db
@@ -361,7 +367,7 @@ describe("updateBankAccount", () => {
 
     // Entonces: la acción detecta que no se actualizó ninguna fila
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Bank account not found")
+    expect(result?.messageKey).toBe("ServerMessages.bankAccounts.notFound")
 
     // Y: no se creó ni modificó ninguna cuenta
     const rows = await db.select().from(bankAccounts)
@@ -382,7 +388,7 @@ describe("deleteBankAccount", () => {
 
     // Entonces: retorna éxito
     expect(result.success).toBe(true)
-    expect(result.message).toBe("Bank account deleted")
+    expect(result.messageKey).toBe("ServerMessages.bankAccounts.deleted")
 
     // Y: la fila sigue existiendo pero marcada con deletedAt (soft delete)
     const rows = await db
@@ -416,7 +422,7 @@ describe("deleteBankAccount", () => {
 
     // Entonces: retorna Unauthorized
     expect(result.success).toBe(false)
-    expect(result.message).toBe("Unauthorized: a valid session is required")
+    expect(result.messageKey).toBe("ServerMessages.errors.unauthorized")
 
     // Y: la cuenta sigue existiendo
     const rows = await db

@@ -1,19 +1,20 @@
-// app/bank-accounts/not-found.tsx
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { getTranslations } from "next-intl/server"
 
-export default function BankAccountNotFound() {
+export default async function BankAccountNotFound() {
+  const t = await getTranslations("BankAccounts.notFound")
+
   return (
     <div className="flex min-h-100 w-full flex-col items-center justify-center gap-y-4">
       <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-bold tracking-tight">Account Not Found</h2>
+        <h2 className="text-2xl font-bold tracking-tight">{t("title")}</h2>
         <p className="max-w-sm text-sm text-muted-foreground">
-          The bank account you are trying to edit doesnt exist or the URL
-          parameters are incorrect.
+          {t("description")}
         </p>
       </div>
       <Button asChild variant="outline">
-        <Link href="/bank-accounts">Back to Bank Accounts</Link>
+        <Link href="/bank-accounts">{t("back")}</Link>
       </Button>
     </div>
   )

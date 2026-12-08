@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { getCategoryIcon } from "@/lib/category-icons"
 import { Category } from "@/types/categories.types"
 import { ChevronDownIcon } from "lucide-react"
+import { useTranslations } from "next-intl"
 import ActionsCategoryTable from "./ActionsCategoryTable"
 
 interface CardCategoriesProps {
@@ -16,11 +17,11 @@ interface CardCategoriesProps {
 }
 
 export default function CardCategories({ data }: CardCategoriesProps) {
+  const t = useTranslations("Categories.card")
+
   if (data.length === 0) {
     return (
-      <p className="px-2 text-sm text-muted-foreground">
-        There is no categories created for this user.
-      </p>
+      <p className="px-2 text-sm text-muted-foreground">{t("empty")}</p>
     )
   }
 
@@ -56,7 +57,7 @@ export default function CardCategories({ data }: CardCategoriesProps) {
                 <CollapsibleContent className="flex flex-col gap-y-4 p-4 pt-2 font-mono text-xs">
                   <ul className="space-y-1.5 border-t border-muted/50 pt-3 text-muted-foreground">
                     <li className="flex justify-between">
-                      <span>Color:</span>
+                      <span>{t("color")}</span>
                       <span className="flex items-center gap-2 font-medium text-foreground">
                         <span
                           className="size-4 shrink-0 rounded-full border border-border"

@@ -1,6 +1,9 @@
 import { render, cleanup, fireEvent, waitFor, within } from "@testing-library/react"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { createUser } from "@/server/users/actions"
 import { SignupForm } from "./signup-form"
 
@@ -20,8 +23,16 @@ vi.mock("sonner", () => ({
 
 const mockCreateUser = vi.mocked(createUser)
 
-function renderForm(props?: React.ComponentProps<typeof SignupForm>) {
-  return render(<SignupForm {...props} />)
+function renderForm(
+  props?: React.ComponentProps<typeof SignupForm>,
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <SignupForm {...props} />
+    </NextIntlClientProvider>
+  )
 }
 
 afterEach(() => {
@@ -50,7 +61,8 @@ describe("SignupForm (UI-07)", () => {
 
     mockCreateUser.mockResolvedValueOnce({
       success: true,
-      message: "Account created",
+      messageKey: "ServerMessages.auth.accountCreated",
+      message: "Account created successfully",
       fields: { name: "John Doe", email: "john@example.com" },
     } as Awaited<ReturnType<typeof createUser>>)
 
@@ -58,11 +70,11 @@ describe("SignupForm (UI-07)", () => {
     fireEvent.submit(form)
 
     await waitFor(() => expect(mockCreateUser).toHaveBeenCalled())
-    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith("Account created"))
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith("Account created successfully"))
     expect(mockPush).toHaveBeenCalledWith("/")
   })
 
-  it("shows error toast on failed signup", async () => {
+  it("shows error toast and translated field errors on failed signup", async () => {
     const { container } = renderForm()
 
     fireEvent.change(document.getElementById("name") as Element, { target: { value: "John Doe" } })
@@ -72,8 +84,9 @@ describe("SignupForm (UI-07)", () => {
 
     mockCreateUser.mockResolvedValueOnce({
       success: false,
-      message: "Validation error",
-      error: { password: "Password too short" },
+      messageKey: "ServerMessages.auth.invalidFormData",
+      message: "Invalid form data",
+      error: { password: "Validation.auth.passwordMin" },
       fields: { name: "John Doe", email: "john@example.com" },
     } as Awaited<ReturnType<typeof createUser>>)
 
@@ -81,6 +94,21 @@ describe("SignupForm (UI-07)", () => {
     fireEvent.submit(form)
 
     await waitFor(() => expect(mockCreateUser).toHaveBeenCalled())
-    await waitFor(() => expect(mockToastError).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith("Invalid form data")
+    )
+    expect(
+      within(document.body).getByText("Password must be at least 8 characters")
+    ).toBeInTheDocument()
+  })
+
+  it("renders the form in Spanish", () => {
+    renderForm(undefined, es as typeof en, "es")
+
+    expect(within(document.body).getByText("Crea tu cuenta")).toBeInTheDocument()
+    expect(within(document.body).getByText("Nombre completo")).toBeInTheDocument()
+    expect(
+      within(document.body).getByRole("button", { name: "Crear cuenta" })
+    ).toBeInTheDocument()
   })
 })

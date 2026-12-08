@@ -3,35 +3,39 @@ import { z } from "zod"
 export const bankAccountSchema = z.object({
   bankName: z
     .string()
-    .min(1, { error: "Bank name is required" })
-    .max(100, { error: "Bank name is too long" }),
+    .min(1, { error: "Validation.bankAccounts.bankNameRequired" })
+    .max(100, { error: "Validation.bankAccounts.bankNameTooLong" }),
   accountName: z
     .string()
-    .min(1, { error: "An account name is required" })
-    .max(100, { error: "The account name is too long" }),
+    .min(1, { error: "Validation.bankAccounts.accountNameRequired" })
+    .max(100, { error: "Validation.bankAccounts.accountNameTooLong" }),
   accountNumber: z
     .string()
-    .min(1, { error: "Account number is required" })
-    .regex(/^\d+$/, { error: "Account number must contain only numbers" })
+    .min(1, { error: "Validation.bankAccounts.accountNumberRequired" })
+    .regex(/^\d+$/, {
+      error: "Validation.bankAccounts.accountNumberNumeric",
+    })
     .max(19, {
-      error: "Account number is too long, it must be 16 digits long",
+      error: "Validation.bankAccounts.accountNumberTooLong",
     }),
   bankAccountType: z.enum(["savings", "checking", "payroll"], {
     error: () => {
-      return { message: "Please select a valid account type" }
+      return { message: "Validation.bankAccounts.accountTypeInvalid" }
     },
   }),
-  accountEmail: z.email({ error: "Please enter a valid email" }),
+  accountEmail: z.email({
+    error: "Validation.bankAccounts.accountEmailInvalid",
+  }),
   accountCurrency: z.enum(["HNL", "USD", "EUR"], {
     error: () => {
-      return { message: "Please select a valid currency for this account" }
+      return { message: "Validation.bankAccounts.accountCurrencyInvalid" }
     },
   }),
   openingBalance: z
     .string()
-    .min(1, { message: "Opening balance is required" })
+    .min(1, { message: "Validation.bankAccounts.openingBalanceRequired" })
     .regex(/^[0-9.,]+$/, {
-      message: "Invalid format. Only numbers, periods, and commas are allowed",
+      message: "Validation.bankAccounts.openingBalanceFormat",
     })
     .transform((val) => {
       let cleanVal = val.replace(/\s/g, "")

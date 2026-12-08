@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `default_language` varchar(10) DEFAULT 'en' NOT NULL;

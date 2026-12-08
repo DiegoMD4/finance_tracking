@@ -1,6 +1,9 @@
-import { render, cleanup, fireEvent, waitFor, within } from "@testing-library/react"
+import { render, cleanup, fireEvent, waitFor, within, screen } from "@testing-library/react"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { createCategory } from "@/server/categories/actions"
 import FormCategory from "./FormCategory"
 
@@ -20,8 +23,16 @@ vi.mock("sonner", () => ({
 
 const mockCreateCategory = vi.mocked(createCategory)
 
-function renderForm(props?: React.ComponentProps<typeof FormCategory>) {
-  return render(<FormCategory {...props} />)
+function renderForm(
+  props?: React.ComponentProps<typeof FormCategory>,
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <FormCategory {...props} />
+    </NextIntlClientProvider>
+  )
 }
 
 afterEach(() => {
@@ -48,7 +59,8 @@ describe("FormCategory (UI-02)", () => {
 
     mockCreateCategory.mockResolvedValueOnce({
       success: true,
-      message: "Category created",
+      messageKey: "ServerMessages.categories.created",
+      message: "Category created successfully",
       fields: { name: "Groceries", icon: "shopping-cart", color: "#64748b" },
     } as Awaited<ReturnType<typeof createCategory>>)
 
@@ -56,7 +68,11 @@ describe("FormCategory (UI-02)", () => {
     fireEvent.submit(form)
 
     await waitFor(() => expect(mockCreateCategory).toHaveBeenCalled())
-    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith("Category created"))
+    await waitFor(() =>
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        "Category created successfully"
+      )
+    )
     expect(mockPush).toHaveBeenCalledWith("/categories")
   })
 
@@ -65,7 +81,9 @@ describe("FormCategory (UI-02)", () => {
 
     mockCreateCategory.mockResolvedValueOnce({
       success: false,
-      error: { name: "Category name is required" },
+      messageKey: "ServerMessages.categories.invalidFormData",
+      message: "Invalid form data",
+      error: { name: "Validation.categories.nameRequired" },
       fields: { name: "", icon: "", color: "" },
     } as Awaited<ReturnType<typeof createCategory>>)
 
@@ -73,5 +91,18 @@ describe("FormCategory (UI-02)", () => {
     fireEvent.submit(form)
 
     await waitFor(() => expect(mockCreateCategory).toHaveBeenCalled())
+    expect(
+      await within(document.body).findByText("Category name is required")
+    ).toBeInTheDocument()
+  })
+
+  it("renders the form in Spanish", () => {
+    renderForm(undefined, es as typeof en, "es")
+
+    expect(screen.getByText("Nueva categoría")).toBeInTheDocument()
+    expect(screen.getByText("Nombre")).toBeInTheDocument()
+    expect(
+      within(document.body).getByRole("button", { name: "Enviar" })
+    ).toBeInTheDocument()
   })
 })

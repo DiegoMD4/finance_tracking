@@ -1,20 +1,20 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { getTranslations } from "next-intl/server"
 
-export default function CategoryNotFound() {
+export default async function CategoryNotFound() {
+  const t = await getTranslations("Categories.notFound")
+
   return (
     <div className="flex min-h-100 w-full flex-col items-center justify-center gap-y-4">
       <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-bold tracking-tight">
-          Category Not Found
-        </h2>
+        <h2 className="text-2xl font-bold tracking-tight">{t("title")}</h2>
         <p className="max-w-sm text-sm text-muted-foreground">
-          The category you are trying to see doesnt exist or the URL
-          parameters are incorrect.
+          {t("description")}
         </p>
       </div>
       <Button asChild variant="outline">
-        <Link href="/categories">Back to categories list</Link>
+        <Link href="/categories">{t("back")}</Link>
       </Button>
     </div>
   )

@@ -19,20 +19,25 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
 import { formatCompactCurrency, formatCurrency } from "@/lib/utils"
 
 export const description = "An area chart with a legend"
 
-const chartConfig = {
-  income: {
-    label: "Incomes",
-    color: "var(--color-emerald-500)",
-  },
-  expense: {
-    label: "Expenses",
-    color: "var(--chart-2)",
-  },
-} satisfies ChartConfig
+const MONTH_KEYS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+] as const
 
 interface IncomesExpensesChartProps {
   data: {
@@ -50,10 +55,42 @@ export function IncomesExpensesChart({
   data,
   currency,
 }: IncomesExpensesChartProps) {
+  const t = useTranslations("Dashboard.incomesExpenses")
+  const tMonths = useTranslations("Dashboard.months")
+  const locale = useLocale()
+
+  const chartConfig = {
+    income: {
+      label: t("income"),
+      color: "var(--color-emerald-500)",
+    },
+    expense: {
+      label: t("expense"),
+      color: "var(--chart-2)",
+    },
+  } satisfies ChartConfig
+
+  const monthName = (monthNumber: number) =>
+    tMonths(MONTH_KEYS[(monthNumber - 1) % 12])
+  const monthAbbreviation = (value: string, index: number) => {
+    const item = data[index]
+    const name = item ? monthName(item.monthNumber) : String(value)
+    return name.slice(0, 3)
+  }
+
   const formatAmount = (value: number | string) =>
-    formatCurrency(value, currency)
+    formatCurrency(value, currency, locale)
   const formatAxisAmount = (value: number | string) =>
-    formatCompactCurrency(value, currency)
+    formatCompactCurrency(value, currency, locale)
+  const formatMonthLabel = (
+    label: unknown,
+    payload: readonly { payload?: unknown }[] | undefined
+  ) => {
+    const item = payload?.[0]?.payload as
+      | { monthNumber?: number }
+      | undefined
+    return item?.monthNumber ? monthName(item.monthNumber) : String(label ?? "")
+  }
   const totalIncome = data.reduce((sum, item) => sum + item.income, 0)
   const totalExpense = data.reduce((sum, item) => sum + item.expense, 0)
   const isPositive = totalIncome >= totalExpense
@@ -62,8 +99,8 @@ export function IncomesExpensesChart({
   const rangeLabel =
     firstMonth && lastMonth
       ? firstMonth.year === lastMonth.year
-        ? `${firstMonth.month} - ${lastMonth.month} ${lastMonth.year}`
-        : `${firstMonth.month} ${firstMonth.year} - ${lastMonth.month} ${lastMonth.year}`
+        ? `${monthName(firstMonth.monthNumber)} - ${monthName(lastMonth.monthNumber)} ${lastMonth.year}`
+        : `${monthName(firstMonth.monthNumber)} ${firstMonth.year} - ${monthName(lastMonth.monthNumber)} ${lastMonth.year}`
       : ""
   const [hiddenSeries, setHiddenSeries] = useState<{ [key: string]: boolean }>({
     income: false,
@@ -83,10 +120,8 @@ export function IncomesExpensesChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Incomes vs Expenses</CardTitle>
-        <CardDescription>
-          Comparison between incomes and expenses on the last 6 months
-        </CardDescription>
+        <CardTitle>{t("title")}</CardTitle>
+        <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
@@ -104,7 +139,7 @@ export function IncomesExpensesChart({
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tickFormatter={(value) => value.slice(0, 3)}
+              tickFormatter={monthAbbreviation}
             />
             <YAxis
               tickLine={false}
@@ -115,7 +150,12 @@ export function IncomesExpensesChart({
             />
             <ChartTooltip
               cursor={true}
-              content={<ChartTooltipContent valueFormatter={formatAmount} />}
+              content={
+                <ChartTooltipContent
+                  valueFormatter={formatAmount}
+                  labelFormatter={formatMonthLabel}
+                />
+              }
             />
             <Area
               dataKey="income"
@@ -138,6 +178,8 @@ export function IncomesExpensesChart({
                 <CustomLegend
                   hiddenSeries={hiddenSeries}
                   onLegendClick={handleLegendClick}
+                  incomeLabel={t("income")}
+                  expenseLabel={t("expense")}
                 />
               }
             />
@@ -150,12 +192,12 @@ export function IncomesExpensesChart({
             <div className="flex items-center gap-2 leading-none font-medium">
               {isPositive ? (
                 <>
-                  Positive net balance for this period{" "}
+                  {t("positiveNet")}{" "}
                   <TrendingUp className="h-4 w-4 text-emerald-500" />
                 </>
               ) : (
                 <>
-                  Expenses exceed revenue{" "}
+                  {t("expensesExceed")}{" "}
                   <TrendingDown className="h-4 w-4 text-red-500" />
                 </>
               )}
@@ -173,9 +215,13 @@ export function IncomesExpensesChart({
 function CustomLegend({
   hiddenSeries,
   onLegendClick,
+  incomeLabel,
+  expenseLabel,
 }: {
   hiddenSeries: { [key: string]: boolean }
   onLegendClick: (dataKey: string) => void
+  incomeLabel: string
+  expenseLabel: string
 }) {
   return (
     <div className="flex items-center justify-center gap-4 pt-3">
@@ -186,7 +232,7 @@ function CustomLegend({
         }`}
       >
         <span className="h-3 w-3 rounded-sm bg-(--color-income)" />
-        <span className="text-sm font-medium">Incomes</span>
+        <span className="text-sm font-medium">{incomeLabel}</span>
       </div>
 
       <div
@@ -196,7 +242,7 @@ function CustomLegend({
         }`}
       >
         <span className="h-3 w-3 rounded-sm bg-(--color-expense)" />
-        <span className="text-sm font-medium">Expenses</span>
+        <span className="text-sm font-medium">{expenseLabel}</span>
       </div>
     </div>
   )

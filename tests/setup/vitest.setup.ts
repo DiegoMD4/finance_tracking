@@ -28,6 +28,8 @@ vi.mock("@/server/transactions/actions", () => ({
 
 vi.mock("@/server/users/actions", () => ({
   updateDefaultCurrency: vi.fn(),
+  updateDefaultLanguage: vi.fn(),
+  updateSettings: vi.fn(),
   loginUser: vi.fn(),
   loginAsDemo: vi.fn(),
   createUser: vi.fn(),

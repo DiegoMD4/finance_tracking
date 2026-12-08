@@ -82,6 +82,7 @@ export async function suggestTransactionCategories(
   if (!userId) {
     return {
       success: false,
+      messageKey: "ServerMessages.errors.unauthorized",
       message: "Unauthorized: a valid session is required",
       suggestions: [],
     }
@@ -94,6 +95,7 @@ export async function suggestTransactionCategories(
   if (!parsedInput.success) {
     return {
       success: false,
+      messageKey: "ServerMessages.transactions.invalidPayload",
       message: "Invalid transactions payload",
       suggestions: [],
     }
@@ -112,6 +114,7 @@ export async function suggestTransactionCategories(
   if (categories.length === 0) {
     return {
       success: false,
+      messageKey: "ServerMessages.transactions.noCategories",
       message: "No categories available to assign",
       suggestions: [],
     }
@@ -176,6 +179,7 @@ export async function suggestTransactionCategories(
   if (suggestions.length === 0) {
     return {
       success: false,
+      messageKey: "ServerMessages.transactions.aiNoSuggestions",
       message: "Gemini could not suggest categories. Please try again.",
       suggestions: [],
     }
@@ -184,6 +188,8 @@ export async function suggestTransactionCategories(
   const assigned = suggestions.filter((item) => item.categoryId !== null).length
   return {
     success: true,
+    messageKey: "ServerMessages.transactions.aiSuggested",
+    messageParams: { assigned, total: input.length },
     message:
       assigned +
       " of " +

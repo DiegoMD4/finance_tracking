@@ -5,6 +5,7 @@ import Link from "next/link"
 import TransactionsCard from "./_components/TransactionsCard"
 import { getTransactionsPaginated } from "../../../server/transactions/queries"
 import PaginationTable from "@/components/pagination"
+import { getTranslations } from "next-intl/server"
 export const revalidate = 60
 
 interface TransactionPageProps {
@@ -14,6 +15,7 @@ interface TransactionPageProps {
 export default async function TransactionsPage({
   searchParams,
 }: TransactionPageProps) {
+  const t = await getTranslations("Transactions")
   const { page, pageSize } = await searchParams
 
   const parsedPage = !page || isNaN(Number(page)) ? 1 : Number(page)
@@ -32,18 +34,18 @@ export default async function TransactionsPage({
   return (
     <section>
       <header className="flex flex-row justify-between">
-        <h1>Transactions</h1>
+        <h1>{t("title")}</h1>
         <div className="flex flex-row gap-2">
           <Button asChild variant="outline">
             <Link href="/transactions/imports" className="gap-x-2">
               <History size={16} />
-              {"Import history"}
+              {t("importHistory")}
             </Link>
           </Button>
           <Button asChild>
             <Link href="/transactions/new-transaction" className="gap-x-2">
               <Plus size={16} />
-              {"New transaction"}
+              {t("newTransaction")}
             </Link>
           </Button>
         </div>

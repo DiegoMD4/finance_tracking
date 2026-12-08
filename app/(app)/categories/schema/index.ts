@@ -5,15 +5,15 @@ export const categorySchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, { error: "Category name is required" })
-    .max(255, { error: "Category name is too long" }),
+    .min(1, { error: "Validation.categories.nameRequired" })
+    .max(255, { error: "Validation.categories.nameTooLong" }),
   icon: z.enum(CATEGORY_ICON_KEYS, {
-    error: () => ({ message: "Please select a valid icon" }),
+    error: () => ({ message: "Validation.categories.iconInvalid" }),
   }),
   color: z
     .string()
     .trim()
     .regex(/^#[0-9a-fA-F]{6}$/, {
-      error: "Color must be a valid hex code, e.g. #64748b",
+      error: "Validation.categories.colorInvalid",
     }),
 })

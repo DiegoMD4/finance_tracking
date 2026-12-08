@@ -2,6 +2,9 @@ import { render, cleanup, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { DEFAULT_CATEGORY_NAME } from "@/lib/categories"
 import type { Category } from "@/types/categories.types"
 import CardCategories from "./CardCategories"
@@ -37,6 +40,18 @@ const categories: Category[] = [
   },
 ]
 
+function renderCard(
+  data: Category[],
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <CardCategories data={data} />
+    </NextIntlClientProvider>
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -44,7 +59,7 @@ afterEach(() => {
 
 describe("CardCategories (UI-14)", () => {
   it("shows the empty state when there are no categories", () => {
-    render(<CardCategories data={[]} />)
+    renderCard([])
 
     expect(
       screen.getByText(/there is no categories created for this user/i)
@@ -52,7 +67,7 @@ describe("CardCategories (UI-14)", () => {
   })
 
   it("renders the category names", () => {
-    render(<CardCategories data={categories} />)
+    renderCard(categories)
 
     expect(screen.getByText("Groceries")).toBeInTheDocument()
     expect(screen.getByText(DEFAULT_CATEGORY_NAME)).toBeInTheDocument()
@@ -60,7 +75,7 @@ describe("CardCategories (UI-14)", () => {
 
   it("expands to show the category color and actions", async () => {
     const user = userEvent.setup()
-    render(<CardCategories data={categories} />)
+    renderCard(categories)
 
     await user.click(screen.getByRole("button", { name: /groceries/i }))
 
@@ -72,7 +87,7 @@ describe("CardCategories (UI-14)", () => {
 
   it("navigates to the category detail", async () => {
     const user = userEvent.setup()
-    render(<CardCategories data={categories} />)
+    renderCard(categories)
 
     await user.click(screen.getByRole("button", { name: /groceries/i }))
     await user.click(await screen.findByRole("button", { name: /edit/i }))
@@ -82,7 +97,7 @@ describe("CardCategories (UI-14)", () => {
 
   it("disables delete for the default category", async () => {
     const user = userEvent.setup()
-    render(<CardCategories data={categories} />)
+    renderCard(categories)
 
     await user.click(
       screen.getByRole("button", { name: new RegExp(DEFAULT_CATEGORY_NAME) })
@@ -92,5 +107,19 @@ describe("CardCategories (UI-14)", () => {
       name: /default category/i,
     })
     expect(defaultButton).toBeDisabled()
+  })
+
+  it("renders the card actions in Spanish", async () => {
+    const user = userEvent.setup()
+    renderCard(categories, es as typeof en, "es")
+
+    await user.click(screen.getByRole("button", { name: /groceries/i }))
+
+    expect(
+      await screen.findByRole("button", { name: "Editar" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Eliminar" })
+    ).toBeInTheDocument()
   })
 })

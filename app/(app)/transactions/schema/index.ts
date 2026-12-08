@@ -3,31 +3,31 @@ import { z } from "zod"
 import { canonicalAmount, DEDUPE_MAX_OCCURRENCE } from "@/lib/transactions/dedupe"
 
 export const transactionCurrencySchema = z.enum(["HNL", "USD", "EUR"], {
-  error: () => ({ message: "Please select a valid currency" }),
+  error: () => ({ message: "Validation.transactions.currencyInvalid" }),
 })
 
 export const transactionSchema = z.object({
   accountId: z
     .string()
     .trim()
-    .min(1, { error: "Bank account is required" })
-    .regex(/^\d+$/, { error: "Bank account is invalid" })
+    .min(1, { error: "Validation.transactions.accountRequired" })
+    .regex(/^\d+$/, { error: "Validation.transactions.accountInvalid" })
     .transform((value) => Number(value)),
   amount: z
     .string()
     .trim()
-    .min(1, { error: "Amount is required" })
+    .min(1, { error: "Validation.transactions.amountRequired" })
     .regex(/^\d+(?:[.,]\d{1,2})?$/, {
-      error: "Amount must be a valid number with up to 2 decimals",
+      error: "Validation.transactions.amountFormat",
     })
     .transform((value) => value.replace(",", ".")),
   transactionType: z.enum(["income", "expense"], {
-    error: () => ({ message: "Please select a valid transaction type" }),
+    error: () => ({ message: "Validation.transactions.typeInvalid" }),
   }),
   transactionDescription: z
     .string()
     .trim()
-    .max(255, { error: "Description is too long" })
+    .max(255, { error: "Validation.transactions.descriptionTooLong" })
     .optional()
     .transform((value) => {
       if (!value) {
@@ -40,17 +40,19 @@ export const transactionSchema = z.object({
     .string({
       error: (issue) =>
         issue.input === undefined || issue.input === ""
-          ? "Required"
-          : "Invalid date",
+          ? "Validation.transactions.dateRequired"
+          : "Validation.transactions.dateInvalid",
     })
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Invalid date" })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, {
+      error: "Validation.transactions.dateInvalid",
+    })
     .refine(
       (value) => !Number.isNaN(new Date(`${value}T00:00:00`).getTime()),
-      { error: "Invalid date" },
+      { error: "Validation.transactions.dateInvalid" },
     )
     .transform((value) => new Date(`${value}T00:00:00`))
     .refine((data) => data <= new Date(), {
-      error: "Can't submit a future date",
+      error: "Validation.transactions.dateFuture",
     }),
   transactionCurrency: transactionCurrencySchema.default("HNL"),
 })
@@ -59,24 +61,24 @@ export const bulkTransactionSchema = z.object({
   accountId: z
     .string()
     .trim()
-    .min(1, { error: "Bank account is required" })
-    .regex(/^\d+$/, { error: "Bank account is invalid" })
+    .min(1, { error: "Validation.transactions.accountRequired" })
+    .regex(/^\d+$/, { error: "Validation.transactions.accountInvalid" })
     .transform((value) => Number(value)),
   amount: z
     .string()
     .trim()
-    .min(1, { error: "Amount is required" })
+    .min(1, { error: "Validation.transactions.amountRequired" })
     .regex(/^\d+(?:[.,]\d{1,2})?$/, {
-      error: "Amount must be a valid number with up to 2 decimals",
+      error: "Validation.transactions.amountFormat",
     })
     .transform((value) => value.replace(",", ".")),
   transactionType: z.enum(["income", "expense"], {
-    error: () => ({ message: "Please select a valid transaction type" }),
+    error: () => ({ message: "Validation.transactions.typeInvalid" }),
   }),
   transactionDescription: z
     .string()
     .trim()
-    .max(255, { error: "Description is too long" })
+    .max(255, { error: "Validation.transactions.descriptionTooLong" })
     .optional()
     .transform((value) => {
       if (!value) {
@@ -89,17 +91,19 @@ export const bulkTransactionSchema = z.object({
     .string({
       error: (issue) =>
         issue.input === undefined || issue.input === ""
-          ? "Required"
-          : "Invalid date",
+          ? "Validation.transactions.dateRequired"
+          : "Validation.transactions.dateInvalid",
     })
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Invalid date" })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, {
+      error: "Validation.transactions.dateInvalid",
+    })
     .refine(
       (value) => !Number.isNaN(new Date(`${value}T00:00:00`).getTime()),
-      { error: "Invalid date" },
+      { error: "Validation.transactions.dateInvalid" },
     )
     .transform((value) => new Date(`${value}T00:00:00`))
     .refine((data) => data <= new Date(), {
-      error: "Can't submit a future date",
+      error: "Validation.transactions.dateFuture",
     }),
   bankReference: z.string().trim().nullable().optional().transform((value) => {
     if (!value) {
@@ -113,7 +117,7 @@ export const bulkTransactionSchema = z.object({
     z
       .string()
       .trim()
-      .regex(/^\d+$/, { error: "Category is invalid" })
+      .regex(/^\d+$/, { error: "Validation.transactions.categoryInvalid" })
       .transform((value) => Number(value))
       .nullable()
   ),
@@ -123,13 +127,15 @@ const isoDateString = z
   .string({
     error: (issue) =>
       issue.input === undefined || issue.input === ""
-        ? "Snapshot date is required"
-        : "Snapshot date is invalid",
+        ? "Validation.transactions.snapshotDateRequired"
+        : "Validation.transactions.snapshotDateInvalid",
   })
-  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Snapshot date is invalid" })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, {
+    error: "Validation.transactions.snapshotDateInvalid",
+  })
   .refine(
     (value) => !Number.isNaN(new Date(`${value}T00:00:00`).getTime()),
-    { error: "Snapshot date is invalid" },
+    { error: "Validation.transactions.snapshotDateInvalid" },
   )
 
 /**
@@ -143,24 +149,28 @@ export const dedupeOriginalSchema = z.object({
   amount: z
     .string()
     .trim()
-    .min(1, { error: "Snapshot amount is required" })
+    .min(1, { error: "Validation.transactions.snapshotAmountRequired" })
     .refine((value) => canonicalAmount(value) !== null, {
-      error: "Snapshot amount is invalid",
+      error: "Validation.transactions.snapshotAmountInvalid",
     }),
   type: z.enum(["income", "expense"], {
-    error: () => ({ message: "Snapshot type is invalid" }),
+    error: () => ({ message: "Validation.transactions.snapshotTypeInvalid" }),
   }),
   reference: z
     .string()
     .trim()
-    .max(255, { error: "Snapshot reference is too long" })
+    .max(255, {
+      error: "Validation.transactions.snapshotReferenceTooLong",
+    })
     .nullable()
     .optional()
     .transform((value) => value || null),
   description: z
     .string()
     .trim()
-    .max(255, { error: "Snapshot description is too long" })
+    .max(255, {
+      error: "Validation.transactions.snapshotDescriptionTooLong",
+    })
     .optional()
     .transform((value) => value ?? ""),
   currency: transactionCurrencySchema
@@ -173,9 +183,13 @@ export const dedupeSnapshotSchema = z.object({
   original: dedupeOriginalSchema,
   occurrence: z
     .number({
-      error: () => ({ message: "Snapshot occurrence is invalid" }),
+      error: () => ({
+        message: "Validation.transactions.snapshotOccurrenceInvalid",
+      }),
     })
-    .int({ error: "Snapshot occurrence is invalid" })
-    .min(1, { error: "Snapshot occurrence is invalid" })
-    .max(DEDUPE_MAX_OCCURRENCE, { error: "Snapshot occurrence is invalid" }),
+    .int({ error: "Validation.transactions.snapshotOccurrenceInvalid" })
+    .min(1, { error: "Validation.transactions.snapshotOccurrenceInvalid" })
+    .max(DEDUPE_MAX_OCCURRENCE, {
+      error: "Validation.transactions.snapshotOccurrenceInvalid",
+    }),
 })

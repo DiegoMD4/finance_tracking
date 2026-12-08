@@ -12,8 +12,8 @@ import {
 import { DEFAULT_CATEGORY_NAME } from "@/lib/categories"
 import { Category } from "@/types/categories.types"
 import { useTransition } from "react"
+import { useTranslations } from "next-intl"
 
-import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import ConfirmDeleteCategory from "./ConfirmDeleteCategory"
 
@@ -26,7 +26,8 @@ export default function ActionsCategoryTable({
   category,
   variant = "menu",
 }: ActionsCategoryTableProps) {
-  const [isPending, startTransition] = useTransition()
+  const t = useTranslations("Categories.actions")
+  const [isPending] = useTransition()
   const router = useRouter()
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
   const isDefaultCategory = category.name === DEFAULT_CATEGORY_NAME
@@ -53,7 +54,7 @@ export default function ActionsCategoryTable({
         />
         <div className="flex w-full flex-row justify-end gap-3 pt-2">
           <Button size="xs" variant="outline" onClick={handleEdit}>
-            Edit
+            {t("edit")}
           </Button>
           <Button
             size="xs"
@@ -65,10 +66,10 @@ export default function ActionsCategoryTable({
             disabled={isPending || isDefaultCategory}
           >
             {isPending
-              ? "Deleting"
+              ? t("deleting")
               : isDefaultCategory
-                ? "Default category"
-                : "Delete"}
+                ? t("defaultCategory")
+                : t("delete")}
           </Button>
         </div>
       </>
@@ -87,11 +88,11 @@ export default function ActionsCategoryTable({
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className="size-8">
             <MoreHorizontalIcon />
-            <span className="sr-only">Open menu</span>
+            <span className="sr-only">{t("openMenu")}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={handleEdit}>Edit</DropdownMenuItem>
+          <DropdownMenuItem onClick={handleEdit}>{t("edit")}</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
@@ -102,10 +103,10 @@ export default function ActionsCategoryTable({
             disabled={isPending || isDefaultCategory}
           >
             {isPending
-              ? "Deleting..."
+              ? t("deleting")
               : isDefaultCategory
-                ? "Default category"
-                : "Delete"}
+                ? t("defaultCategory")
+                : t("delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

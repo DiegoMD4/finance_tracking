@@ -81,6 +81,7 @@ describe("getSessionStatus (unit)", () => {
         name: "Ana",
         email: "ana@test.com",
         defaultCurrency: "HNL",
+        defaultLanguage: "en",
       },
     })
 

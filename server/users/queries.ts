@@ -1,5 +1,6 @@
 import { db } from "@/db"
 import { users } from "@/db/schema/schema"
+import { defaultLocale, isLocale, type Locale } from "@/i18n/config"
 import { ServerUser } from "@/types/users.types"
 import { eq } from "drizzle-orm"
 
@@ -70,6 +71,7 @@ export async function getUserById(id: number): Promise<{
         name: users.name,
         email: users.email,
         defaultCurrency: users.defaultCurrency,
+        defaultLanguage: users.defaultLanguage,
       })
       .from(users)
       .where(eq(users.id, id))
@@ -86,6 +88,9 @@ export async function getUserById(id: number): Promise<{
         name: user.name,
         email: user.email,
         defaultCurrency: user.defaultCurrency ?? "HNL",
+        defaultLanguage: isLocale(user.defaultLanguage)
+          ? user.defaultLanguage
+          : defaultLocale,
       },
     }
   } catch (error) {
@@ -117,6 +122,29 @@ export async function getUserDefaultCurrency(
     return {
       success: false,
       error: "Failed to get user default currency",
+    }
+  }
+}
+
+export async function getUserDefaultLanguage(
+  userId: number
+): Promise<{ success: boolean; data?: Locale; error?: string }> {
+  try {
+    const result = await getUserById(userId)
+
+    if (!result.success || !result.data) {
+      return {
+        success: false,
+        error: result.error ?? "User not found",
+      }
+    }
+
+    return { success: true, data: result.data.defaultLanguage }
+  } catch (error) {
+    console.error("❌ Error getting user default language:", error)
+    return {
+      success: false,
+      error: "Failed to get user default language",
     }
   }
 }

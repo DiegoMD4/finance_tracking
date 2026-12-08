@@ -1,6 +1,9 @@
-import { render, cleanup, fireEvent, waitFor, within } from "@testing-library/react"
+import { render, cleanup, fireEvent, waitFor, within, screen } from "@testing-library/react"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { createBankAccount } from "@/server/bank-accounts/actions"
 import FormBankAccounts from "./FormBankAccounts"
 
@@ -20,8 +23,16 @@ vi.mock("sonner", () => ({
 
 const mockCreateBankAccount = vi.mocked(createBankAccount)
 
-function renderForm(props?: React.ComponentProps<typeof FormBankAccounts>) {
-  return render(<FormBankAccounts {...props} />)
+function renderForm(
+  props?: React.ComponentProps<typeof FormBankAccounts>,
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <FormBankAccounts {...props} />
+    </NextIntlClientProvider>
+  )
 }
 
 afterEach(() => {
@@ -50,7 +61,8 @@ describe("FormBankAccounts (UI-01)", () => {
 
     mockCreateBankAccount.mockResolvedValueOnce({
       success: true,
-      message: "Bank account created",
+      messageKey: "ServerMessages.bankAccounts.created",
+      message: "New bank account added successfully",
       fields: {} as Record<string, string>,
     } as Awaited<ReturnType<typeof createBankAccount>>)
 
@@ -58,7 +70,11 @@ describe("FormBankAccounts (UI-01)", () => {
     fireEvent.submit(form)
 
     await waitFor(() => expect(mockCreateBankAccount).toHaveBeenCalled())
-    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith("Bank account created"))
+    await waitFor(() =>
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        "New bank account added successfully"
+      )
+    )
     expect(mockPush).toHaveBeenCalledWith("/bank-accounts")
   })
 
@@ -67,8 +83,11 @@ describe("FormBankAccounts (UI-01)", () => {
 
     mockCreateBankAccount.mockResolvedValueOnce({
       success: false,
-      message: "Account name is required",
-      error: { accountName: "Account name is required" },
+      messageKey: "ServerMessages.bankAccounts.invalidFormData",
+      message: "Invalid form data",
+      error: {
+        accountName: "Validation.bankAccounts.accountNameRequired",
+      },
       fields: { accountName: "", bankName: "", accountNumber: "", accountEmail: "", bankAccountType: "", accountCurrency: "", openingBalance: "" },
     } as Awaited<ReturnType<typeof createBankAccount>>)
 
@@ -76,5 +95,19 @@ describe("FormBankAccounts (UI-01)", () => {
     fireEvent.submit(form)
 
     await waitFor(() => expect(mockCreateBankAccount).toHaveBeenCalled())
+    expect(
+      await within(document.body).findByText("An account name is required")
+    ).toBeInTheDocument()
+  })
+
+  it("renders the form in Spanish", () => {
+    renderForm(undefined, es as typeof en, "es")
+
+    expect(screen.getByText("Nueva cuenta bancaria")).toBeInTheDocument()
+    expect(screen.getByText("Nombre del banco")).toBeInTheDocument()
+    expect(screen.getByText("Moneda")).toBeInTheDocument()
+    expect(
+      within(document.body).getByRole("button", { name: "Enviar" })
+    ).toBeInTheDocument()
   })
 })

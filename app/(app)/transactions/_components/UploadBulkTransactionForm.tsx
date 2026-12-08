@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
@@ -42,6 +43,7 @@ import {
   BulkTransactionActionState,
   DuplicatePreviewEntry,
   ImportBatchSummary,
+  ImportNotice,
 } from "@/types/transactions.types"
 import {
   checkImportBatch,
@@ -71,6 +73,8 @@ function DuplicateBadge({
   entry?: DuplicatePreviewEntry
   omitDuplicates: boolean
 }) {
+  const t = useTranslations("Transactions.bulk")
+
   if (!entry) return null
 
   if (entry.exact) {
@@ -78,12 +82,12 @@ function DuplicateBadge({
       <span
         title={
           omitDuplicates
-            ? "This movement is already in the ledger and will be skipped"
-            : "This movement is already in the ledger and will be saved again"
+            ? t("duplicateExactSkippedTitle")
+            : t("duplicateExactSavedTitle")
         }
         className="rounded-full border border-destructive/30 bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
       >
-        {omitDuplicates ? "Already imported" : "Will be re-imported"}
+        {omitDuplicates ? t("badgeAlreadyImported") : t("badgeWillReimport")}
       </span>
     )
   }
@@ -91,10 +95,10 @@ function DuplicateBadge({
   if (entry.possible) {
     return (
       <span
-        title="Same date, amount and type, but no reference to confirm it"
+        title={t("badgePossibleTitle")}
         className="rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400"
       >
-        Possible duplicate
+        {t("badgePossible")}
       </span>
     )
   }
@@ -128,6 +132,16 @@ export function UploadBulkTransactionForm({
   categories,
   defaultCurrency,
 }: UploadBulkTransactionFormProps) {
+  const t = useTranslations("Transactions.bulk")
+  const tCurrencies = useTranslations("Currencies")
+  const tRoot = useTranslations()
+  const resolveNotice = useCallback(
+    (notice: ImportNotice) =>
+      notice.kind === "key"
+        ? tRoot(notice.key, notice.params)
+        : notice.text,
+    [tRoot]
+  )
   const [selectedAccountId, setSelectedAccountId] = useState<string>("")
   const [transactionCurrency, setTransactionCurrency] = useState<string>(() =>
     CURRENCY_OPTIONS.some((option) => option.value === defaultCurrency)
@@ -341,21 +355,25 @@ export function UploadBulkTransactionForm({
       })
     }
 
+    const message = state.messageKey
+      ? tRoot(state.messageKey, state.messageParams)
+      : state.message
+
     if (state.success) {
-      toast.success(state.message)
+      toast.success(message)
       router.push("/transactions")
       return
     }
 
-    toast.error(state.message)
-  }, [state, router])
+    toast.error(message)
+  }, [state, router, tRoot])
 
   const handleFileChange = useCallback(
     async (files: File[]) => {
       const selectedFile = files[0]
       if (!selectedFile) return
       if (!selectedAccountId || selectedAccountId === "none") {
-        toast.error("Select a bank account before uploading the file")
+        toast.error(t("selectAccountFirst"))
         setFile(null)
         return
       }
@@ -410,9 +428,7 @@ export function UploadBulkTransactionForm({
 
         if (internalDuplicates > 0) {
           parserNotices.unshift(
-            `${internalDuplicates} possible duplicate${
-              internalDuplicates === 1 ? "" : "s"
-            } with the same reference, date and amount`
+            t("internalDuplicates", { count: internalDuplicates })
           )
         }
 
@@ -433,7 +449,9 @@ export function UploadBulkTransactionForm({
           batch: preview?.batch ?? null,
         })
 
-        notices.slice(0, 3).forEach((notice) => toast.warning(notice))
+        notices
+          .slice(0, 3)
+          .forEach((notice) => toast.warning(resolveNotice(notice)))
 
         if (
           !currencyTouched &&
@@ -447,13 +465,11 @@ export function UploadBulkTransactionForm({
           result.errors.forEach((e) => toast.warning(e))
         }
         toast.success(
-          `Extracted ${result.transactions.length} transaction${
-            result.transactions.length !== 1 ? "s" : ""
-          } from file`
+          t("extracted", { count: result.transactions.length })
         )
       } catch (error) {
         const msg =
-          error instanceof Error ? error.message : "Unknown error reading file"
+          error instanceof Error ? error.message : t("unknownReadError")
         setErrors([msg])
         toast.error(msg)
         /*  setDebugInfo({
@@ -466,7 +482,15 @@ export function UploadBulkTransactionForm({
         setIsLoading(false)
       }
     },
-    [selectedAccountId, currencyTouched, transactionCurrency, omitDuplicates, runDuplicatePreview]
+    [
+      selectedAccountId,
+      currencyTouched,
+      transactionCurrency,
+      omitDuplicates,
+      runDuplicatePreview,
+      resolveNotice,
+      t,
+    ]
   )
 
   const updateTransaction = useCallback(
@@ -541,7 +565,7 @@ export function UploadBulkTransactionForm({
         (overwriteCategories || !tx.categoryId)
     )
     if (candidates.length === 0) {
-      toast.info("All rows already have a category")
+      toast.info(t("allRowsCategorized"))
       return
     }
     setIsSuggesting(true)
@@ -555,7 +579,11 @@ export function UploadBulkTransactionForm({
         }))
       )
       if (!result.success) {
-        toast.error(result.message)
+        toast.error(
+          result.messageKey
+            ? tRoot(result.messageKey, result.messageParams)
+            : result.message
+        )
         return
       }
       const currentById = new Map(transactions.map((tx) => [tx.tempId, tx]))
@@ -585,11 +613,11 @@ export function UploadBulkTransactionForm({
       })
     } catch (error) {
       console.error(error)
-      toast.error("Could not reach the AI service")
+      toast.error(t("aiUnreachable"))
     } finally {
       setIsSuggesting(false)
     }
-  }, [transactions, overwriteCategories])
+  }, [transactions, overwriteCategories, t, tRoot])
 
   return (
     <form
@@ -598,30 +626,29 @@ export function UploadBulkTransactionForm({
       action={formAction}
     >
       <Field>
-        <FieldLabel>Destination bank account</FieldLabel>
-        <FieldDescription>
-          Choose the account where imported transactions will be registered.
-        </FieldDescription>
+        <FieldLabel>{t("destinationAccount")}</FieldLabel>
+        <FieldDescription>{t("destinationDescription")}</FieldDescription>
         <FieldGroup className="grid grid-cols-1 gap-4 py-2 md:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor="bankAccount">Bank account</FieldLabel>
+            <FieldLabel htmlFor="bankAccount">{t("bankAccount")}</FieldLabel>
             <Select
               value={selectedAccountId}
               onValueChange={handleAccountChange}
               disabled={isLoading || isPending}
             >
               <SelectTrigger id="bankAccount">
-                <SelectValue placeholder="Select account" />
+                <SelectValue placeholder={t("selectAccount")} />
               </SelectTrigger>
               <SelectContent>
                 {bankAccounts.length === 0 ? (
                   <SelectItem disabled value="none">
-                    No bank accounts available
+                    {t("noAccounts")}
                   </SelectItem>
                 ) : (
                   bankAccounts.map((acc) => (
                     <SelectItem key={acc.id} value={String(acc.id)}>
-                      {acc.bankName} - {acc.accountName || "Unnamed account"}
+                      {acc.bankName} -{" "}
+                      {acc.accountName || t("unnamedAccount")}
                       {acc.accountCurrency ? ` (${acc.accountCurrency})` : ""}
                     </SelectItem>
                   ))
@@ -630,7 +657,9 @@ export function UploadBulkTransactionForm({
             </Select>
           </Field>
           <Field>
-            <FieldLabel htmlFor="transactionCurrency">Currency</FieldLabel>
+            <FieldLabel htmlFor="transactionCurrency">
+              {t("currency")}
+            </FieldLabel>
             <Select
               name="transactionCurrency"
               value={transactionCurrency}
@@ -638,21 +667,19 @@ export function UploadBulkTransactionForm({
               disabled={isLoading || isPending}
             >
               <SelectTrigger id="transactionCurrency">
-                <SelectValue placeholder="Select currency" />
+                <SelectValue placeholder={t("selectCurrency")} />
               </SelectTrigger>
               <SelectContent position="popper">
                 <SelectGroup>
                   {CURRENCY_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
-                      {option.label}
+                      {tCurrencies(option.value)}
                     </SelectItem>
                   ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
-            <FieldDescription>
-              Applied to every transaction in this upload.
-            </FieldDescription>
+            <FieldDescription>{t("currencyHint")}</FieldDescription>
           </Field>
           {/* <button type="button" onClick={() => handleGemini()}>
             Call Gemini
@@ -663,16 +690,13 @@ export function UploadBulkTransactionForm({
 
       {/* Paso 2: Dropzone */}
       <Field>
-        <FieldLabel>Bank statement file</FieldLabel>
-        <FieldDescription>
-          Upload a PDF, Excel or CSV bank statement from any bank. Movements
-          will be read and you can review them before saving.
-        </FieldDescription>
+        <FieldLabel>{t("fileLabel")}</FieldLabel>
+        <FieldDescription>{t("fileDescription")}</FieldDescription>
         <Dropzone
           name="file"
           accept=".csv,.xlsx,.xls,.pdf"
           maxFiles={1}
-          label="Drag your file here"
+          label={t("dropzoneLabel")}
           disabled={
             isLoading || isPending || !selectedAccountId || isSuggesting
           }
@@ -685,7 +709,7 @@ export function UploadBulkTransactionForm({
 
       {isLoading && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          Processing file…
+          {t("processing")}
         </div>
       )}
 
@@ -693,7 +717,7 @@ export function UploadBulkTransactionForm({
         <section className="flex w-full flex-col gap-4 border-t pt-4">
           <div className="flex flex-row items-center justify-between">
             <h2 className="text-lg font-semibold">
-              Detected transactions ({transactions.length})
+              {t("detectedTitle", { count: transactions.length })}
             </h2>
 
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -704,7 +728,7 @@ export function UploadBulkTransactionForm({
                   onCheckedChange={setOverwriteCategories}
                   disabled={isSuggesting}
                 />
-                Overwrite existing
+                {t("overwriteExisting")}
               </label>
 
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -715,7 +739,7 @@ export function UploadBulkTransactionForm({
                   onChange={(event) => setOmitDuplicates(event.target.checked)}
                   disabled={isLoading || isPending || isCheckingDuplicates}
                 />
-                Omit exact duplicates
+                {t("omitDuplicates")}
               </label>
 
               <Button
@@ -727,7 +751,7 @@ export function UploadBulkTransactionForm({
                 className="w-full cursor-pointer sm:w-auto"
               >
                 {isSuggesting ? <Spinner /> : <GeminiIcon />}
-                {isSuggesting ? "Suggesting..." : "Suggest categories with AI"}
+                {isSuggesting ? t("suggesting") : t("suggestWithAi")}
               </Button>
               <Button
                 type="button"
@@ -737,7 +761,7 @@ export function UploadBulkTransactionForm({
                 disabled={isLoading || isPending}
                 className="w-full cursor-pointer sm:w-auto"
               >
-                Clear table
+                {t("clearTable")}
               </Button>
               <Button
                 type="submit"
@@ -747,7 +771,7 @@ export function UploadBulkTransactionForm({
                 }
                 className="w-full cursor-pointer sm:w-auto"
               >
-                Save transactions
+                {t("save")}
               </Button>
             </div>
           </div>
@@ -755,49 +779,55 @@ export function UploadBulkTransactionForm({
           {isCheckingDuplicates && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Spinner />
-              Checking for duplicates…
+              {t("checkingDuplicates")}
             </div>
           )}
 
           {(detection || parsedSource) && (
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
               <span className="rounded-full border bg-muted/40 px-2 py-0.5">
-                Format: {detection?.format ?? parsedSource}
+                {t("format", { value: detection?.format ?? parsedSource ?? "" })}
               </span>
               {detection?.bank && (
                 <span className="rounded-full border bg-muted/40 px-2 py-0.5">
-                  Bank: {detection.bank}
+                  {t("bank", { value: detection.bank })}
                 </span>
               )}
               {detection?.currency && (
                 <span className="rounded-full border bg-muted/40 px-2 py-0.5">
-                  Currency: {detection.currency}
+                  {t("currencyChip", { value: detection.currency })}
                 </span>
               )}
               {detection?.sheetName && (
                 <span className="rounded-full border bg-muted/40 px-2 py-0.5">
-                  Sheet: {detection.sheetName}
+                  {t("sheet", { value: detection.sheetName })}
                 </span>
               )}
               {detection?.delimiter && (
                 <span className="rounded-full border bg-muted/40 px-2 py-0.5">
-                  Delimiter:{" "}
-                  {detection.delimiter === "\t" ? "tab" : detection.delimiter}
+                  {t("delimiter", {
+                    value:
+                      detection.delimiter === "\t"
+                        ? t("delimiterTab")
+                        : detection.delimiter,
+                  })}
                 </span>
               )}
               {detection?.headerRow != null && (
                 <span className="rounded-full border bg-muted/40 px-2 py-0.5">
-                  Header row: {detection.headerRow}
+                  {t("headerRow", { value: detection.headerRow })}
                 </span>
               )}
               {detection && detection.confidence > 0 && (
                 <span className="rounded-full border bg-muted/40 px-2 py-0.5">
-                  Confidence: {Math.round(detection.confidence * 100)}%
+                  {t("confidence", {
+                    value: Math.round(detection.confidence * 100),
+                  })}
                 </span>
               )}
               {detection?.balanceChecked && (
                 <span className="rounded-full border bg-muted/40 px-2 py-0.5">
-                  Balance verified
+                  {t("balanceVerified")}
                 </span>
               )}
             </div>
@@ -805,12 +835,15 @@ export function UploadBulkTransactionForm({
 
           {notices.length > 0 && (
             <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-[12px] text-amber-700 dark:text-amber-400">
-              <p className="mb-1 font-medium">Review these notices:</p>
-              {notices.map((notice, index) => (
-                <div key={`${notice}-${index}`} className="mb-1 last:mb-0">
-                  • {notice}
-                </div>
-              ))}
+              <p className="mb-1 font-medium">{t("noticesTitle")}</p>
+              {notices.map((notice, index) => {
+                const text = resolveNotice(notice)
+                return (
+                  <div key={`${text}-${index}`} className="mb-1 last:mb-0">
+                    • {text}
+                  </div>
+                )
+              })}
             </div>
           )}
 
@@ -826,10 +859,16 @@ export function UploadBulkTransactionForm({
 
           {failedRows.length > 0 && (
             <div className="rounded-md border border-destructive/20 bg-destructive/10 p-3 text-[12px] text-destructive">
-              <p className="mb-1 font-medium">Rows that could not be saved:</p>
+              <p className="mb-1 font-medium">{t("failedRowsTitle")}</p>
               {failedRows.map((row) => (
                 <div key={row.tempId} className="mb-1 last:mb-0">
-                  • Row {row.row ?? "?"}: {row.error ?? "Unknown error"}
+                  •{" "}
+                  {t("failedRow", {
+                    row: row.row ?? t("unknownRow"),
+                    error: row.errorKey
+                      ? tRoot(row.errorKey)
+                      : (row.error ?? t("unknownError")),
+                  })}
                 </div>
               ))}
             </div>
@@ -839,14 +878,30 @@ export function UploadBulkTransactionForm({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[12%]">Date</TableHead>
-                  <TableHead className="w-[24%]">Description</TableHead>
-                  <TableHead className="w-[12%]">Type</TableHead>
-                  <TableHead className="w-[12%]">Amount</TableHead>
-                  <TableHead className="w-[16%]">Bank reference</TableHead>
-                  <TableHead className="w-[10%]">Category</TableHead>
-                  <TableHead className="w-[10%]">Status</TableHead>
-                  <TableHead className="w-[8%] text-right">Actions</TableHead>
+                  <TableHead className="w-[12%]">
+                    {t("columns.date")}
+                  </TableHead>
+                  <TableHead className="w-[24%]">
+                    {t("columns.description")}
+                  </TableHead>
+                  <TableHead className="w-[12%]">
+                    {t("columns.type")}
+                  </TableHead>
+                  <TableHead className="w-[12%]">
+                    {t("columns.amount")}
+                  </TableHead>
+                  <TableHead className="w-[16%]">
+                    {t("columns.bankReference")}
+                  </TableHead>
+                  <TableHead className="w-[10%]">
+                    {t("columns.category")}
+                  </TableHead>
+                  <TableHead className="w-[10%]">
+                    {t("columns.status")}
+                  </TableHead>
+                  <TableHead className="w-[8%] text-right">
+                    {t("columns.actions")}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -883,14 +938,14 @@ export function UploadBulkTransactionForm({
                         }
                       >
                         <SelectTrigger className="h-8 border-none bg-transparent p-0 text-xs focus:ring-0">
-                          <SelectValue placeholder="Type" />
+                          <SelectValue placeholder={t("typePlaceholder")} />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="income">
-                            Income (Credit)
+                            {t("incomeCredit")}
                           </SelectItem>
                           <SelectItem value="expense">
-                            Expense (Debit)
+                            {t("expenseDebit")}
                           </SelectItem>
                         </SelectContent>
                       </Select>
@@ -915,7 +970,7 @@ export function UploadBulkTransactionForm({
                           })
                         }
                         className="h-8 border-none bg-transparent p-0 font-mono text-xs text-muted-foreground focus:ring-0"
-                        placeholder="No reference"
+                        placeholder={t("noReference")}
                       />
                     </TableCell>
                     <TableCell>
@@ -936,10 +991,12 @@ export function UploadBulkTransactionForm({
                           }}
                         >
                           <SelectTrigger className="h-8 border-none bg-transparent p-0 text-xs focus:ring-0">
-                            <SelectValue placeholder="Category" />
+                            <SelectValue placeholder={t("categoryPlaceholder")} />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="none">No category</SelectItem>
+                            <SelectItem value="none">
+                              {t("noCategory")}
+                            </SelectItem>
                             {categories.map((c) => (
                               <SelectItem
                                 key={c.categoryId}
@@ -954,7 +1011,7 @@ export function UploadBulkTransactionForm({
                           <span
                             title={
                               suggestionMeta[tx.tempId].reason ??
-                              "Suggested by AI"
+                              t("aiSuggested")
                             }
                             className="shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
                           >
@@ -976,9 +1033,11 @@ export function UploadBulkTransactionForm({
                         size="icon"
                         onClick={() => removeTransaction(tx.tempId)}
                         disabled={isLoading}
-                        aria-label={`Remove ${tx.transactionDescription}`}
+                        aria-label={t("removeAria", {
+                          name: tx.transactionDescription,
+                        })}
                       >
-                        <span className="sr-only">Remove</span>
+                        <span className="sr-only">{t("remove")}</span>
                         <Trash2Icon className="h-4 w-4 text-destructive" />
                       </Button>
                     </TableCell>
@@ -992,7 +1051,7 @@ export function UploadBulkTransactionForm({
 
       {!hasTransactions && !file && !isLoading && (
         <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-          Select an account and upload a file to get started.
+          {t("emptyHint")}
         </div>
       )}
       {/* 

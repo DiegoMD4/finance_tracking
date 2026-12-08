@@ -2,6 +2,9 @@ import { render, cleanup, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import PaginationTable from "./pagination"
 
 const { mockPush } = vi.hoisted(() => ({
@@ -12,6 +15,18 @@ vi.mock("next/navigation", () => ({
   useRouter: vi.fn(() => ({ push: mockPush })),
 }))
 
+function renderPagination(
+  props: React.ComponentProps<typeof PaginationTable>,
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <PaginationTable {...props} />
+    </NextIntlClientProvider>
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -19,18 +34,14 @@ afterEach(() => {
 
 describe("PaginationTable (UI-15)", () => {
   it("renders the rows-per-page selector with the current page size", () => {
-    render(
-      <PaginationTable page={1} pageSize={5} hasMore route="/transactions" />
-    )
+    renderPagination({ page: 1, pageSize: 5, hasMore: true, route: "/transactions" })
 
     expect(screen.getByText("Rows per page")).toBeInTheDocument()
     expect(screen.getByRole("combobox")).toHaveTextContent("5")
   })
 
   it("disables the previous link on the first page", () => {
-    render(
-      <PaginationTable page={1} pageSize={5} hasMore route="/transactions" />
-    )
+    renderPagination({ page: 1, pageSize: 5, hasMore: true, route: "/transactions" })
 
     const previous = screen.getByRole("link", {
       name: /go to previous page/i,
@@ -44,9 +55,7 @@ describe("PaginationTable (UI-15)", () => {
   })
 
   it("links to the previous page when not on the first page", () => {
-    render(
-      <PaginationTable page={3} pageSize={5} hasMore route="/transactions" />
-    )
+    renderPagination({ page: 3, pageSize: 5, hasMore: true, route: "/transactions" })
 
     const previous = screen.getByRole("link", {
       name: /go to previous page/i,
@@ -60,9 +69,7 @@ describe("PaginationTable (UI-15)", () => {
   })
 
   it("links to the next page while there are more results", () => {
-    render(
-      <PaginationTable page={1} pageSize={10} hasMore route="/transactions" />
-    )
+    renderPagination({ page: 1, pageSize: 10, hasMore: true, route: "/transactions" })
 
     const next = screen.getByRole("link", { name: /go to next page/i })
 
@@ -74,14 +81,12 @@ describe("PaginationTable (UI-15)", () => {
   })
 
   it("disables the next link on the last page", () => {
-    render(
-      <PaginationTable
-        page={2}
-        pageSize={10}
-        hasMore={false}
-        route="/transactions"
-      />
-    )
+    renderPagination({
+      page: 2,
+      pageSize: 10,
+      hasMore: false,
+      route: "/transactions",
+    })
 
     const next = screen.getByRole("link", { name: /go to next page/i })
 
@@ -89,9 +94,7 @@ describe("PaginationTable (UI-15)", () => {
   })
 
   it("normalizes an invalid page to the first page", () => {
-    render(
-      <PaginationTable page={0} pageSize={5} hasMore route="/transactions" />
-    )
+    renderPagination({ page: 0, pageSize: 5, hasMore: true, route: "/transactions" })
 
     const previous = screen.getByRole("link", {
       name: /go to previous page/i,
@@ -106,9 +109,7 @@ describe("PaginationTable (UI-15)", () => {
 
   it("navigates to the first page when the page size changes", async () => {
     const user = userEvent.setup()
-    render(
-      <PaginationTable page={3} pageSize={5} hasMore route="/transactions" />
-    )
+    renderPagination({ page: 3, pageSize: 5, hasMore: true, route: "/transactions" })
 
     await user.click(screen.getByRole("combobox"))
     await user.click(await screen.findByRole("option", { name: "10" }))
@@ -116,5 +117,15 @@ describe("PaginationTable (UI-15)", () => {
     expect(mockPush).toHaveBeenCalledWith(
       "/transactions?page=1&pageSize=10"
     )
+  })
+
+  it("renders the pagination in Spanish", () => {
+    renderPagination(
+      { page: 1, pageSize: 5, hasMore: true, route: "/transactions" },
+      es as typeof en,
+      "es"
+    )
+
+    expect(screen.getByText("Filas por página")).toBeInTheDocument()
   })
 })

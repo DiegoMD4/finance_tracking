@@ -1,6 +1,9 @@
 import { render, cleanup, fireEvent, waitFor, within } from "@testing-library/react"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { loginUser, loginAsDemo } from "@/server/users/actions"
 import { LoginForm } from "./login-form"
 
@@ -21,8 +24,16 @@ vi.mock("sonner", () => ({
 const mockLoginUser = vi.mocked(loginUser)
 const mockLoginAsDemo = vi.mocked(loginAsDemo)
 
-function renderForm(props?: React.ComponentProps<typeof LoginForm>) {
-  return render(<LoginForm {...props} />)
+function renderForm(
+  props?: React.ComponentProps<typeof LoginForm>,
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <LoginForm {...props} />
+    </NextIntlClientProvider>
+  )
 }
 
 afterEach(() => {
@@ -47,7 +58,8 @@ describe("LoginForm (UI-06)", () => {
 
     mockLoginUser.mockResolvedValueOnce({
       success: true,
-      message: "Login successful",
+      messageKey: "ServerMessages.auth.loggedIn",
+      message: "Logged in successfully",
       fields: { email: "test@example.com" },
     } as Awaited<ReturnType<typeof loginUser>>)
 
@@ -55,7 +67,7 @@ describe("LoginForm (UI-06)", () => {
     fireEvent.submit(form)
 
     await waitFor(() => expect(mockLoginUser).toHaveBeenCalled())
-    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith("Login successful"))
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith("Logged in successfully"))
     expect(mockPush).toHaveBeenCalledWith("/dashboard")
   })
 
@@ -67,8 +79,9 @@ describe("LoginForm (UI-06)", () => {
 
     mockLoginUser.mockResolvedValueOnce({
       success: false,
-      message: "Invalid credentials",
-      error: { email: "Invalid credentials" },
+      messageKey: "ServerMessages.auth.invalidCredentials",
+      message: "Invalid email or password",
+      error: { email: "Validation.auth.emailInvalid" },
       fields: { email: "test@example.com" },
     } as Awaited<ReturnType<typeof loginUser>>)
 
@@ -76,7 +89,12 @@ describe("LoginForm (UI-06)", () => {
     fireEvent.submit(form)
 
     await waitFor(() => expect(mockLoginUser).toHaveBeenCalled())
-    await waitFor(() => expect(mockToastError).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith("Invalid email or password")
+    )
+    expect(
+      within(document.body).getByText("Please enter a valid email")
+    ).toBeInTheDocument()
   })
 
   it("allows login as demo", async () => {
@@ -86,5 +104,15 @@ describe("LoginForm (UI-06)", () => {
     fireEvent.click(demoButton)
 
     await waitFor(() => expect(mockLoginAsDemo).toHaveBeenCalled())
+  })
+
+  it("renders the form in Spanish", () => {
+    renderForm(undefined, es as typeof en, "es")
+
+    expect(within(document.body).getByText("Bienvenido de nuevo")).toBeInTheDocument()
+    expect(within(document.body).getByText("Correo electrónico")).toBeInTheDocument()
+    expect(
+      within(document.body).getByRole("button", { name: "Iniciar sesión" })
+    ).toBeInTheDocument()
   })
 })

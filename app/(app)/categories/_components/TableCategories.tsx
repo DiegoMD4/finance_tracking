@@ -1,3 +1,5 @@
+"use client"
+
 import {
   Table,
   TableBody,
@@ -10,20 +12,23 @@ import {
 import { Category } from "@/types/categories.types"
 import { getCategoryIcon } from "@/lib/category-icons"
 import ActionsCategoryTable from "./ActionsCategoryTable"
+import { useTranslations } from "next-intl"
 
 interface TableCategoriesProps {
   data: Category[]
 }
 
 export function TableCategories({ data }: TableCategoriesProps) {
+  const t = useTranslations("Categories.table")
+
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Icon</TableHead>
-          <TableHead>Name</TableHead>
-          <TableHead>Color</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
+          <TableHead>{t("icon")}</TableHead>
+          <TableHead>{t("name")}</TableHead>
+          <TableHead>{t("color")}</TableHead>
+          <TableHead className="text-right">{t("actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -57,7 +62,7 @@ export function TableCategories({ data }: TableCategoriesProps) {
         ) : (
           <TableRow>
             <TableCell className="text-center" colSpan={4}>
-              There is no categories created for this user
+              {t("empty")}
             </TableCell>
           </TableRow>
         )}

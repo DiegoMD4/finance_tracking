@@ -1,0 +1,676 @@
+{
+  "Metadata": {
+    "title": "Gestor de Finanzas Personales",
+    "description": "Registra ingresos y gastos y visualiza tus tendencias de gasto en un panel interactivo. Creado con Next.js, TypeScript y MySQL.",
+    "openGraphTitle": "Gestor de Finanzas Personales",
+    "openGraphDescription": "Registra ingresos y gastos y visualiza tus tendencias de gasto en un panel interactivo."
+  },
+  "Common": {
+    "appName": "Finance Tracking",
+    "loading": "Cargando…",
+    "selectDate": "Seleccionar fecha",
+    "pagination": {
+      "rowsPerPage": "Filas por página",
+      "previous": "Anterior",
+      "next": "Siguiente"
+    }
+  },
+  "Currencies": {
+    "HNL": "HNL — Lempira hondureño",
+    "USD": "USD — Dólar estadounidense",
+    "EUR": "EUR — Euro"
+  },
+  "Nav": {
+    "home": "Inicio",
+    "dashboard": "Panel",
+    "bankAccounts": "Cuentas bancarias",
+    "transactions": "Transacciones",
+    "categories": "Categorías",
+    "settings": "Configuración",
+    "logout": "Cerrar sesión"
+  },
+  "CategoryIcons": {
+    "home": "Hogar",
+    "utensils": "Comida y restaurantes",
+    "car": "Transporte",
+    "shopping-bag": "Compras",
+    "banknote": "Ingresos",
+    "heart-pulse": "Salud",
+    "graduation-cap": "Educación",
+    "trending-up": "Inversiones",
+    "circle-ellipsis": "Varios",
+    "tag": "Etiqueta",
+    "landmark": "Banco",
+    "wallet": "Billetera"
+  },
+  "Theme": {
+    "using": "Usando el tema {theme}",
+    "light": "claro",
+    "dark": "oscuro",
+    "system": "del sistema"
+  },
+  "Breadcrumb": {
+    "newAccount": "Nueva cuenta",
+    "newTransaction": "Nueva transacción",
+    "transactionDetail": "Detalle de transacción",
+    "imports": "Importaciones",
+    "newCategory": "Nueva categoría",
+    "categoryDetail": "Detalle de categoría"
+  },
+  "Error": {
+    "title": "Ocurrió un error inesperado. Inténtalo de nuevo.",
+    "description": "Algo salió mal al cargar el contenido de la página.",
+    "retry": "Recargar página",
+    "retrying": "Reintentando..."
+  },
+  "Unavailable": {
+    "title": "Servicio temporalmente no disponible",
+    "description": "La base de datos no está accesible en este momento. Seguiremos intentando automáticamente o puedes comprobarlo manualmente.",
+    "tryAgain": "Intentar de nuevo",
+    "checking": "Comprobando…",
+    "logout": "Cerrar sesión",
+    "loggingOut": "Cerrando sesión…"
+  },
+  "Auth": {
+    "login": {
+      "title": "Bienvenido de nuevo",
+      "description": "Inicia sesión con tu cuenta de Apple o Google",
+      "apple": "Iniciar sesión con Apple",
+      "google": "Iniciar sesión con Google",
+      "orContinueWith": "O continúa con",
+      "email": "Correo electrónico",
+      "password": "Contraseña",
+      "forgotPassword": "¿Olvidaste tu contraseña?",
+      "submit": "Iniciar sesión",
+      "submitting": "Iniciando sesión...",
+      "demo": "Probar demo",
+      "demoSubmitting": "Entrando a la demo...",
+      "noAccount": "¿No tienes una cuenta?",
+      "signup": "Regístrate"
+    },
+    "signup": {
+      "title": "Crea tu cuenta",
+      "description": "Ingresa tus datos a continuación para crear tu cuenta",
+      "name": "Nombre completo",
+      "namePlaceholder": "Juan Pérez",
+      "email": "Correo electrónico",
+      "emailPlaceholder": "m@ejemplo.com",
+      "password": "Contraseña",
+      "confirmPassword": "Confirmar contraseña",
+      "passwordHint": "Debe tener al menos 8 caracteres.",
+      "submit": "Crear cuenta",
+      "submitting": "Creando cuenta...",
+      "haveAccount": "¿Ya tienes una cuenta?",
+      "signin": "Inicia sesión"
+    },
+    "terms": {
+      "prefix": "Al hacer clic en continuar, aceptas nuestros",
+      "termsOfService": "Términos del servicio",
+      "and": "y",
+      "privacyPolicy": "Política de privacidad"
+    }
+  },
+  "Settings": {
+    "title": "Configuración",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "currency": {
+      "label": "Moneda predeterminada",
+      "placeholder": "Selecciona una moneda",
+      "description": "Esta moneda se usa para mostrar todos los montos en el sistema. Cambiarla no modifica los valores de transacciones ya registradas."
+    },
+    "language": {
+      "label": "Idioma",
+      "placeholder": "Selecciona un idioma",
+      "description": "Este idioma se usa en toda la aplicación. El cambio se aplica de inmediato."
+    }
+  },
+  "Dashboard": {
+    "months": {
+      "january": "enero",
+      "february": "febrero",
+      "march": "marzo",
+      "april": "abril",
+      "may": "mayo",
+      "june": "junio",
+      "july": "julio",
+      "august": "agosto",
+      "september": "septiembre",
+      "october": "octubre",
+      "november": "noviembre",
+      "december": "diciembre"
+    },
+    "metrics": {
+      "totalNetBalance": "BALANCE NETO TOTAL",
+      "dailySpentAverage": "PROMEDIO DE GASTO DIARIO",
+      "monthlyNet": "NETO MENSUAL",
+      "cashRunway": "MARGEN DE EFECTIVO",
+      "projectedMonthSpend": "GASTO MENSUAL PROYECTADO"
+    },
+    "dailySpent": {
+      "totalSpent": "Gasto total de este mes:",
+      "daysTracked": "{days, plural, =1 {# día registrado} other {# días registrados}}"
+    },
+    "monthlyNet": {
+      "vsLastMonth": "vs. el mismo período del mes pasado",
+      "savingsRate": "tasa de ahorro"
+    },
+    "cashRunway": {
+      "days": "{days, plural, =1 {# día} other {# días}}",
+      "daysCapped": "{days, plural, =1 {#+ día} other {#+ días}}",
+      "footer": "al ritmo de gasto actual · {amount} disponible"
+    },
+    "projection": {
+      "vsLastMonth": "vs. el mes pasado ({amount})",
+      "noSpendingLastMonth": "No hubo gastos el mes pasado para comparar"
+    },
+    "noDataThisMonth": "No hay datos para este mes",
+    "noSpendingThisMonth": "No se registraron gastos este mes",
+    "incomesExpenses": {
+      "title": "Ingresos vs Gastos",
+      "description": "Comparación entre ingresos y gastos de los últimos 6 meses",
+      "positiveNet": "Balance neto positivo para este período",
+      "expensesExceed": "Los gastos superan los ingresos",
+      "income": "Ingresos",
+      "expense": "Gastos"
+    },
+    "expensesByCategory": {
+      "title": "Gastos por categoría",
+      "description": "Durante {year}",
+      "amount": "Monto",
+      "topCategory": "La categoría en la que más gastas es {category} con {amount}",
+      "showingTotal": "Mostrando el monto total de este año",
+      "empty": "No hay gastos registrados este año"
+    },
+    "fundsDistribution": {
+      "title": "Distribución de fondos por cuenta",
+      "balance": "Balance"
+    },
+    "errorBanner": {
+      "title": "Error al cargar el panel",
+      "description": "No se pudieron cargar los datos de {queries}.",
+      "retry": "Reintentar",
+      "queries": {
+        "monthlyFinancials": "finanzas mensuales",
+        "netBalance": "balance neto",
+        "monthlyPace": "ritmo mensual",
+        "fundsDistribution": "distribución de fondos",
+        "expensesByCategories": "gastos por categoría",
+        "unknown": "algunos datos"
+      }
+    }
+  },
+  "BankAccounts": {
+    "title": "Tus cuentas bancarias",
+    "add": "Agregar cuenta bancaria",
+    "accountTypes": {
+      "savings": "Cuenta de ahorros",
+      "checking": "Cuenta corriente",
+      "payroll": "Cuenta de nómina"
+    },
+    "accountTypesShort": {
+      "savings": "ahorros",
+      "checking": "corriente",
+      "payroll": "nómina"
+    },
+    "table": {
+      "accountName": "Nombre de la cuenta",
+      "bank": "Banco",
+      "accountNumber": "Número de cuenta",
+      "email": "Correo asociado",
+      "type": "Tipo",
+      "currency": "Moneda",
+      "openingBalance": "Saldo inicial",
+      "createdAt": "Creada el",
+      "actions": "Acciones",
+      "empty": "No hay cuentas creadas para este usuario"
+    },
+    "card": {
+      "empty": "Aún no hay cuentas bancarias registradas.",
+      "bankName": "Banco:",
+      "currency": "Moneda:",
+      "accountType": "Tipo de cuenta:",
+      "openingBalance": "Saldo inicial:",
+      "email": "Correo:",
+      "created": "Creada:",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "deleting": "Eliminando"
+    },
+    "actions": {
+      "openMenu": "Abrir menú",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "deleting": "Eliminando..."
+    },
+    "form": {
+      "newTitle": "Nueva cuenta bancaria",
+      "description": "La cuenta que quieres controlar para tus transferencias, depósitos y retiros.",
+      "bankName": "Nombre del banco",
+      "bankNamePlaceholder": "Tu banco",
+      "accountName": "Nombre de la cuenta",
+      "accountNamePlaceholder": "Un nombre para identificar esta cuenta",
+      "accountNumber": "Número de cuenta",
+      "accountNumberPlaceholder": "1234 5678 9012 3456 10",
+      "accountNumberHint": "Ingresa tu número de cuenta de 19 dígitos.",
+      "email": "Correo de la cuenta",
+      "emailPlaceholder": "tu-correo@.com",
+      "emailHint": "Este correo se usará para revisar nuevas transacciones automáticamente.",
+      "accountType": "Tipo de cuenta",
+      "accountTypePlaceholder": "Selecciona un tipo de cuenta",
+      "currency": "Moneda",
+      "currencyPlaceholder": "Selecciona una moneda",
+      "currencyOptions": {
+        "HNL": "HNL — Lempira hondureño",
+        "USD": "USD — Dólar estadounidense",
+        "EUR": "EUR — Euro"
+      },
+      "openingBalance": "Saldo inicial",
+      "openingBalancePlaceholder": "1,000",
+      "submit": "Enviar",
+      "submitting": "Enviando",
+      "cancel": "Cancelar"
+    },
+    "delete": {
+      "defaultName": "cuenta bancaria",
+      "title": "¿Eliminar {name}?",
+      "description": "Esto eliminará permanentemente esta cuenta bancaria. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "delete": "Eliminar",
+      "deleting": "Eliminando...",
+      "error": "Ocurrió un error, inténtalo de nuevo"
+    },
+    "notFound": {
+      "title": "Cuenta no encontrada",
+      "description": "La cuenta bancaria que intentas editar no existe o los parámetros de la URL son incorrectos.",
+      "back": "Volver a las cuentas bancarias"
+    }
+  },
+  "Categories": {
+    "title": "Categorías",
+    "new": "Nueva categoría",
+    "table": {
+      "icon": "Icono",
+      "name": "Nombre",
+      "color": "Color",
+      "actions": "Acciones",
+      "empty": "No hay categorías creadas para este usuario"
+    },
+    "card": {
+      "empty": "No hay categorías creadas para este usuario.",
+      "color": "Color:"
+    },
+    "actions": {
+      "openMenu": "Abrir menú",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "deleting": "Eliminando...",
+      "defaultCategory": "Categoría predeterminada"
+    },
+    "form": {
+      "newTitle": "Nueva categoría",
+      "editTitle": "Editar categoría",
+      "description": "Las categorías te ayudan a agrupar y analizar tus ingresos y gastos.",
+      "name": "Nombre",
+      "namePlaceholder": "p. ej. Supermercado",
+      "icon": "Icono",
+      "iconPlaceholder": "Selecciona un icono",
+      "color": "Color",
+      "colorPickerLabel": "Elige un color",
+      "colorHint": "Código de color hex, p. ej. {color}",
+      "submit": "Enviar",
+      "submitting": "Enviando",
+      "cancel": "Cancelar"
+    },
+    "delete": {
+      "defaultName": "categoría",
+      "title": "¿Eliminar {name}?",
+      "description": "Esto eliminará permanentemente esta categoría. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "delete": "Eliminar",
+      "deleting": "Eliminando...",
+      "error": "Ocurrió un error, inténtalo de nuevo"
+    },
+    "notFound": {
+      "title": "Categoría no encontrada",
+      "description": "La categoría que intentas ver no existe o los parámetros de la URL son incorrectos.",
+      "back": "Volver a la lista de categorías"
+    }
+  },
+  "Transactions": {
+    "title": "Transacciones",
+    "importHistory": "Historial de importaciones",
+    "newTransaction": "Nueva transacción",
+    "types": {
+      "income": "Ingreso",
+      "expense": "Gasto"
+    },
+    "table": {
+      "description": "Descripción",
+      "category": "Categoría",
+      "account": "Cuenta",
+      "bank": "Banco",
+      "type": "Tipo",
+      "amount": "Monto",
+      "createdAt": "Creada el",
+      "actions": "Acciones",
+      "empty": "No hay transacciones registradas para este usuario.",
+      "unnamedAccount": "Cuenta sin nombre",
+      "unknownBank": "Banco desconocido"
+    },
+    "card": {
+      "empty": "Aún no hay transacciones registradas.",
+      "amount": "Monto:",
+      "type": "Tipo:",
+      "account": "Cuenta:",
+      "bank": "Banco:",
+      "source": "Origen:",
+      "description": "Descripción:",
+      "created": "Creada:",
+      "unnamedAccount": "Cuenta sin nombre",
+      "unknownBank": "Banco desconocido"
+    },
+    "actions": {
+      "openMenu": "Abrir menú",
+      "viewDetails": "Ver detalles",
+      "delete": "Eliminar",
+      "deleting": "Eliminando",
+      "deletingDots": "Eliminando..."
+    },
+    "delete": {
+      "defaultName": "transacción",
+      "title": "¿Eliminar {name}?",
+      "description": "Esto eliminará permanentemente esta transacción. No se puede deshacer.",
+      "cancel": "Cancelar",
+      "delete": "Eliminar",
+      "error": "Ocurrió un error al eliminar la transacción"
+    },
+    "form": {
+      "newTitle": "Nueva transacción",
+      "detailTitle": "Detalle de la transacción",
+      "description": "Registra ingresos y gastos para mantener actualizados los saldos de tus cuentas",
+      "bankAccount": "Cuenta bancaria",
+      "selectAccount": "Selecciona una cuenta",
+      "noAccountsPlaceholder": "No hay cuentas bancarias disponibles para este usuario",
+      "unnamedAccount": "Cuenta sin nombre",
+      "noAccountsHint": "Necesitas al menos una cuenta bancaria antes de crear una transacción.",
+      "transactionType": "Tipo de transacción",
+      "transactionTypePlaceholder": "Selecciona un tipo de transacción",
+      "amount": "Monto",
+      "amountHint": "Usa hasta 2 decimales. Ejemplos: 100 o 150.25",
+      "currency": "Moneda",
+      "currencyPlaceholder": "Selecciona una moneda",
+      "currencyOptions": {
+        "HNL": "HNL — Lempira hondureño",
+        "USD": "USD — Dólar estadounidense",
+        "EUR": "EUR — Euro"
+      },
+      "currencyHint": "La moneda en la que se registró el monto de esta transacción.",
+      "transactionDate": "Fecha de la transacción",
+      "transactionDateHint": "El día en que hiciste esta transacción",
+      "category": "Categoría de la transacción",
+      "categoryPlaceholder": "Selecciona una categoría de transacción",
+      "descriptionField": "Descripción",
+      "descriptionPlaceholder": "Nota opcional de la transacción",
+      "descriptionHint": "Opcional. Incluye contexto como el método de pago o detalles de la categoría.",
+      "submit": "Enviar",
+      "submitting": "Enviando",
+      "cancel": "Cancelar"
+    },
+    "new": {
+      "individual": "Nueva transacción",
+      "bulk": "Carga masiva (estado de cuenta)"
+    },
+    "imports": {
+      "title": "Historial de importaciones",
+      "back": "Volver a transacciones",
+      "description": "Cada carga masiva conserva su propio lote, así que puedes deshacer una importación sin tocar las transacciones agregadas por otra.",
+      "empty": "Aún no hay importaciones masivas. Sube un estado de cuenta desde la página de transacciones y aparecerá aquí.",
+      "columns": {
+        "importedAt": "Importado el",
+        "file": "Archivo",
+        "account": "Cuenta",
+        "rows": "Filas",
+        "saved": "Guardadas",
+        "skipped": "Omitidas",
+        "failed": "Fallidas",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "status": {
+        "undone": "Deshecha",
+        "active": "Activa"
+      },
+      "accountFallback": "Cuenta {id}",
+      "undo": "Deshacer",
+      "undoError": "Ocurrió un error al deshacer la importación",
+      "dialog": {
+        "title": "¿Deshacer esta importación?",
+        "description": "Esto elimina {count, plural, =1 {1 transacción} other {# transacciones}} creadas por \"{file}\" el {date}, incluidos los cambios que hayas hecho en ellas. No se puede deshacer.",
+        "thisFile": "este archivo",
+        "cancel": "Cancelar",
+        "action": "Deshacer importación",
+        "actionLoading": "Deshaciendo..."
+      },
+      "notices": {
+        "batchUndone": "Este archivo se importó el {date} y luego se deshizo: volver a importarlo guardará los mismos movimientos",
+        "batchAlreadyImported": "Este archivo ya se importó el {date} ({count, plural, =1 {1 transacción guardada} other {# transacciones guardadas}}): vuelve a importarlo solo si lo necesitas",
+        "exactSkipped": "{count, plural, =1 {1 fila ya importada: se omitirá por ser duplicada} other {# filas ya importadas: se omitirán por ser duplicadas}}",
+        "exactKept": "{count, plural, =1 {1 fila ya importada: se guardará de nuevo} other {# filas ya importadas: se guardarán de nuevo}}",
+        "possible": "{count, plural, =1 {1 fila puede duplicar una transacción existente (sin referencia para confirmarlo)} other {# filas pueden duplicar una transacción existente (sin referencia para confirmarlo)}}"
+      }
+    },
+    "bulk": {
+      "destinationAccount": "Cuenta bancaria de destino",
+      "destinationDescription": "Elige la cuenta donde se registrarán las transacciones importadas.",
+      "bankAccount": "Cuenta bancaria",
+      "selectAccount": "Selecciona una cuenta",
+      "noAccounts": "No hay cuentas bancarias disponibles",
+      "unnamedAccount": "Cuenta sin nombre",
+      "currency": "Moneda",
+      "selectCurrency": "Selecciona una moneda",
+      "currencyHint": "Se aplica a todas las transacciones de esta carga.",
+      "fileLabel": "Archivo de estado de cuenta",
+      "fileDescription": "Sube un estado de cuenta PDF, Excel o CSV de cualquier banco. Los movimientos se leerán y podrás revisarlos antes de guardarlos.",
+      "dropzoneLabel": "Arrastra tu archivo aquí",
+      "processing": "Procesando archivo…",
+      "detectedTitle": "Transacciones detectadas ({count})",
+      "overwriteExisting": "Sobrescribir existentes",
+      "omitDuplicates": "Omitir duplicados exactos",
+      "suggestWithAi": "Sugerir categorías con IA",
+      "suggesting": "Sugiriendo...",
+      "clearTable": "Limpiar tabla",
+      "save": "Guardar transacciones",
+      "checkingDuplicates": "Buscando duplicados…",
+      "noticesTitle": "Revisa estos avisos:",
+      "failedRowsTitle": "Filas que no se pudieron guardar:",
+      "failedRow": "Fila {row}: {error}",
+      "unknownRow": "?",
+      "unknownError": "Error desconocido",
+      "columns": {
+        "date": "Fecha",
+        "description": "Descripción",
+        "type": "Tipo",
+        "amount": "Monto",
+        "bankReference": "Referencia bancaria",
+        "category": "Categoría",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "typePlaceholder": "Tipo",
+      "incomeCredit": "Ingreso (crédito)",
+      "expenseDebit": "Gasto (débito)",
+      "noReference": "Sin referencia",
+      "categoryPlaceholder": "Categoría",
+      "noCategory": "Sin categoría",
+      "aiSuggested": "Sugerida por IA",
+      "remove": "Eliminar",
+      "removeAria": "Eliminar {name}",
+      "emptyHint": "Selecciona una cuenta y sube un archivo para comenzar.",
+      "duplicateExactSkippedTitle": "Este movimiento ya está en el registro y se omitirá",
+      "duplicateExactSavedTitle": "Este movimiento ya está en el registro y se guardará de nuevo",
+      "badgeAlreadyImported": "Ya importada",
+      "badgeWillReimport": "Se reimportará",
+      "badgePossibleTitle": "Misma fecha, monto y tipo, pero sin referencia para confirmarlo",
+      "badgePossible": "Posible duplicado",
+      "selectAccountFirst": "Selecciona una cuenta bancaria antes de subir el archivo",
+      "unknownReadError": "Error desconocido al leer el archivo",
+      "extracted": "Se extrajo {count, plural, =1 {1 transacción} other {# transacciones}} del archivo",
+      "internalDuplicates": "{count, plural, =1 {1 posible duplicado con la misma referencia, fecha y monto} other {# posibles duplicados con la misma referencia, fecha y monto}}",
+      "allRowsCategorized": "Todas las filas ya tienen una categoría",
+      "aiUnreachable": "No se pudo contactar al servicio de IA",
+      "format": "Formato: {value}",
+      "bank": "Banco: {value}",
+      "currencyChip": "Moneda: {value}",
+      "sheet": "Hoja: {value}",
+      "delimiter": "Delimitador: {value}",
+      "delimiterTab": "tabulador",
+      "headerRow": "Fila de encabezado: {value}",
+      "confidence": "Confianza: {value}%",
+      "balanceVerified": "Saldo verificado"
+    },
+    "notFound": {
+      "title": "Transacción no encontrada",
+      "description": "La transacción que intentas ver no existe o los parámetros de la URL son incorrectos.",
+      "back": "Volver a la lista de transacciones"
+    }
+  },
+  "ServerMessages": {
+    "auth": {
+      "accountCreated": "Cuenta creada correctamente",
+      "loggedIn": "Sesión iniciada correctamente",
+      "invalidCredentials": "Correo electrónico o contraseña incorrectos",
+      "invalidFormData": "Datos del formulario inválidos",
+      "validationError": "Error de validación"
+    },
+    "settings": {
+      "updated": "Configuración actualizada correctamente",
+      "languageUpdated": "Idioma predeterminado actualizado correctamente"
+    },
+    "bankAccounts": {
+      "created": "Nueva cuenta bancaria agregada correctamente",
+      "updated": "Cuenta bancaria actualizada correctamente",
+      "deleted": "Cuenta bancaria eliminada",
+      "notFound": "Cuenta bancaria no encontrada",
+      "missingId": "ID de cuenta bancaria faltante o inválido",
+      "invalidFormData": "Datos del formulario inválidos",
+      "validationError": "Error de validación"
+    },
+    "categories": {
+      "created": "Categoría creada correctamente",
+      "updated": "Categoría actualizada correctamente",
+      "deleted": "Categoría eliminada",
+      "notFound": "Categoría no encontrada",
+      "missingId": "ID de categoría faltante o inválido",
+      "invalidFormData": "Datos del formulario inválidos",
+      "validationError": "Error de validación",
+      "defaultCategoryMissing": "No se pudo resolver la categoría predeterminada, inténtalo más tarde",
+      "defaultCategoryUndeletable": "La categoría predeterminada no se puede eliminar",
+      "forbidden": "Solo puedes eliminar tus propias categorías"
+    },
+    "transactions": {
+      "created": "Transacción creada correctamente",
+      "updated": "Transacción actualizada correctamente",
+      "deleted": "Transacción eliminada",
+      "notFound": "Transacción no encontrada",
+      "missingId": "ID de transacción faltante o inválido",
+      "invalidFormData": "Datos del formulario inválidos",
+      "accountNotFound": "Cuenta bancaria no encontrada",
+      "defaultCategoryMissing": "No se encontró la categoría predeterminada",
+      "categoryInvalid": "La categoría es inválida",
+      "categoryNotFound": "Categoría no encontrada",
+      "invalidAccount": "Cuenta bancaria inválida",
+      "invalidPayload": "Carga de transacciones inválida",
+      "emptyPayload": "No hay transacciones para guardar",
+      "noCategories": "No hay categorías disponibles para asignar",
+      "invalidCurrency": "Selecciona una moneda válida",
+      "duplicateCheckFailed": "No se pudieron verificar las transacciones duplicadas",
+      "invalidRow": "Datos de fila inválidos",
+      "categoryRequired": "La categoría es obligatoria: selecciona una o configura una categoría predeterminada",
+      "invalidCategory": "Categoría inválida",
+      "invalidSnapshot": "Instantánea de duplicado inválida",
+      "invalidImport": "Importación inválida",
+      "importNotFound": "Importación no encontrada",
+      "importAlreadyUndone": "Esta importación ya fue deshecha",
+      "importUndoFailed": "No se pudo deshacer la importación",
+      "importUndone": "{deleted, plural, =1 {Se eliminó 1 transacción} other {Se eliminaron # transacciones}}",
+      "aiNoSuggestions": "Gemini no pudo sugerir categorías. Inténtalo de nuevo.",
+      "aiSuggested": "{assigned} de {total} transacciones tienen una categoría sugerida",
+      "bulk": {
+        "savedAll": "{saved, plural, =1 {Se guardó 1 transacción correctamente} other {Se guardaron # transacciones correctamente}}",
+        "duplicatesOnly": "{skipped, plural, =1 {1 transacción ya estaba importada} other {# transacciones ya estaban importadas}}",
+        "savedAndSkipped": "{saved, plural, =1 {Se guardó 1 transacción} other {Se guardaron # transacciones}}, {skipped, plural, =1 {1 omitida por duplicada} other {# omitidas por duplicadas}}",
+        "savedAndFailed": "{saved, plural, =1 {Se guardó 1 transacción} other {Se guardaron # transacciones}}, {failed, plural, =1 {1 falló} other {# fallaron}}",
+        "savedSkippedAndFailed": "{saved, plural, =1 {Se guardó 1 transacción} other {Se guardaron # transacciones}}, {skipped, plural, =1 {1 omitida por duplicada} other {# omitidas por duplicadas}}, {failed, plural, =1 {1 falló} other {# fallaron}}"
+      }
+    },
+    "errors": {
+      "unauthorized": "No autorizado: se requiere una sesión válida",
+      "invalidCurrency": "Moneda inválida",
+      "invalidLanguage": "Idioma inválido",
+      "unexpected": "Algo salió mal. Inténtalo de nuevo."
+    }
+  },
+  "Validation": {
+    "auth": {
+      "nameRequired": "El nombre es obligatorio",
+      "nameTooLong": "El nombre es demasiado largo",
+      "emailInvalid": "Ingresa un correo electrónico válido",
+      "emailAlreadyRegistered": "Este correo electrónico ya está registrado",
+      "passwordMin": "La contraseña debe tener al menos 8 caracteres",
+      "passwordTooLong": "La contraseña es demasiado larga",
+      "passwordRequired": "Ingresa tu contraseña",
+      "confirmPasswordRequired": "Confirma tu contraseña",
+      "passwordsDoNotMatch": "Las contraseñas no coinciden"
+    },
+    "bankAccounts": {
+      "bankNameRequired": "El nombre del banco es obligatorio",
+      "bankNameTooLong": "El nombre del banco es demasiado largo",
+      "accountNameRequired": "El nombre de la cuenta es obligatorio",
+      "accountNameTooLong": "El nombre de la cuenta es demasiado largo",
+      "accountNumberRequired": "El número de cuenta es obligatorio",
+      "accountNumberNumeric": "El número de cuenta solo debe contener números",
+      "accountNumberTooLong": "El número de cuenta es demasiado largo, puede tener como máximo 19 dígitos",
+      "accountTypeInvalid": "Selecciona un tipo de cuenta válido",
+      "accountEmailInvalid": "Ingresa un correo electrónico válido",
+      "accountCurrencyInvalid": "Selecciona una moneda válida para esta cuenta",
+      "openingBalanceRequired": "El saldo inicial es obligatorio",
+      "openingBalanceFormat": "Formato inválido. Solo se permiten números, puntos y comas",
+      "accountNumberDuplicate": "Este número de cuenta ya está registrado",
+      "accountNameDuplicate": "Ya tienes una cuenta registrada con este nombre"
+    },
+    "categories": {
+      "nameRequired": "El nombre de la categoría es obligatorio",
+      "nameTooLong": "El nombre de la categoría es demasiado largo",
+      "iconInvalid": "Selecciona un icono válido",
+      "colorInvalid": "El color debe ser un código hex válido, p. ej. #64748b"
+    },
+    "transactions": {
+      "accountRequired": "La cuenta bancaria es obligatoria",
+      "accountInvalid": "La cuenta bancaria es inválida",
+      "amountRequired": "El monto es obligatorio",
+      "amountFormat": "El monto debe ser un número válido con hasta 2 decimales",
+      "typeInvalid": "Selecciona un tipo de transacción válido",
+      "descriptionTooLong": "La descripción es demasiado larga",
+      "dateRequired": "Obligatorio",
+      "dateInvalid": "Fecha inválida",
+      "dateFuture": "No puedes enviar una fecha futura",
+      "currencyInvalid": "Selecciona una moneda válida",
+      "categoryInvalid": "La categoría es inválida",
+      "snapshotDateRequired": "La fecha de la instantánea es obligatoria",
+      "snapshotDateInvalid": "La fecha de la instantánea es inválida",
+      "snapshotAmountRequired": "El monto de la instantánea es obligatorio",
+      "snapshotAmountInvalid": "El monto de la instantánea es inválido",
+      "snapshotTypeInvalid": "El tipo de la instantánea es inválido",
+      "snapshotReferenceTooLong": "La referencia de la instantánea es demasiado larga",
+      "snapshotDescriptionTooLong": "La descripción de la instantánea es demasiado larga",
+      "snapshotOccurrenceInvalid": "La ocurrencia de la instantánea es inválida"
+    },
+    "currency": {
+      "invalid": "La moneda debe ser HNL, USD o EUR"
+    },
+    "language": {
+      "invalid": "El idioma debe ser inglés o español"
+    }
+  }
+}

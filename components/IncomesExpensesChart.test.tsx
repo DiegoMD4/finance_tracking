@@ -1,6 +1,9 @@
 import { render, cleanup, screen } from "@testing-library/react"
 import { describe, it, expect, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { IncomesExpensesChart } from "./IncomesExpensesChart"
 
 afterEach(() => {
@@ -26,9 +29,21 @@ const data = [
   },
 ]
 
+function renderChart(
+  props: React.ComponentProps<typeof IncomesExpensesChart>,
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <IncomesExpensesChart {...props} />
+    </NextIntlClientProvider>
+  )
+}
+
 describe("IncomesExpensesChart (UI-09)", () => {
   it("renders the card title and description", () => {
-    render(<IncomesExpensesChart data={data} currency="HNL" />)
+    renderChart({ data, currency: "HNL" })
 
     expect(screen.getByText("Incomes vs Expenses")).toBeInTheDocument()
     expect(
@@ -37,7 +52,7 @@ describe("IncomesExpensesChart (UI-09)", () => {
   })
 
   it("shows a positive net balance when incomes exceed expenses", () => {
-    render(<IncomesExpensesChart data={data} currency="HNL" />)
+    renderChart({ data, currency: "HNL" })
 
     expect(
       screen.getByText(/Positive net balance for this period/i)
@@ -62,13 +77,13 @@ describe("IncomesExpensesChart (UI-09)", () => {
       },
     ]
 
-    render(<IncomesExpensesChart data={negativeData} currency="USD" />)
+    renderChart({ data: negativeData, currency: "USD" })
 
     expect(screen.getByText(/Expenses exceed revenue/i)).toBeInTheDocument()
   })
 
   it("shows the covered month range in the footer", () => {
-    render(<IncomesExpensesChart data={data} currency="HNL" />)
+    renderChart({ data, currency: "HNL" })
 
     expect(
       screen.getByText(`January - February ${currentYear}`)
@@ -93,8 +108,20 @@ describe("IncomesExpensesChart (UI-09)", () => {
       },
     ]
 
-    render(<IncomesExpensesChart data={crossYearData} currency="HNL" />)
+    renderChart({ data: crossYearData, currency: "HNL" })
 
     expect(screen.getByText("December 2025 - January 2026")).toBeInTheDocument()
+  })
+
+  it("renders the chart in Spanish with translated month names", () => {
+    renderChart({ data, currency: "HNL" }, es as typeof en, "es")
+
+    expect(screen.getByText("Ingresos vs Gastos")).toBeInTheDocument()
+    expect(
+      screen.getByText(/Balance neto positivo para este período/i)
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(`enero - febrero ${currentYear}`)
+    ).toBeInTheDocument()
   })
 })

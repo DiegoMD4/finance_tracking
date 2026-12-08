@@ -26,6 +26,9 @@ export const users = mysqlTable("users", {
   email: varchar("email", { length: 255 }).notNull().unique(),
   password: varchar("password", { length: 255 }).notNull(),
   defaultCurrency: varchar("default_currency", { length: 3 }).default("HNL"),
+  defaultLanguage: varchar("default_language", { length: 10 })
+    .notNull()
+    .default("en"),
   ...timestamps,
 })
 

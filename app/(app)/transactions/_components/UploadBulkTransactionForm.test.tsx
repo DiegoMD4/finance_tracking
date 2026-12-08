@@ -2,6 +2,9 @@ import { render, cleanup, fireEvent, waitFor, within } from "@testing-library/re
 import userEvent from "@testing-library/user-event"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { createBulkTransactions, checkImportBatch, previewTransactionDuplicates } from "@/server/transactions/actions"
 import { suggestTransactionCategories } from "@/server/transactions/ai-actions"
 import { extractTransactions } from "@/lib/parsers/file-extractor"
@@ -68,8 +71,21 @@ const secondAccount: BankAccounts = {
 
 const categories: Array<import("@/types/categories.types").Category> = []
 
-function renderForm(props?: Partial<React.ComponentProps<typeof UploadBulkTransactionForm>>) {
-  return render(<UploadBulkTransactionForm bankAccounts={bankAccounts} categories={categories} defaultCurrency="HNL" {...props} />)
+function renderForm(
+  props?: Partial<React.ComponentProps<typeof UploadBulkTransactionForm>>,
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <UploadBulkTransactionForm
+        bankAccounts={bankAccounts}
+        categories={categories}
+        defaultCurrency="HNL"
+        {...props}
+      />
+    </NextIntlClientProvider>
+  )
 }
 
 afterEach(() => {
@@ -180,7 +196,9 @@ describe("UploadBulkTransactionForm (UI-05)", () => {
 
     mockCreateBulkTransactions.mockResolvedValueOnce({
       success: true,
-      message: "Transactions saved",
+      messageKey: "ServerMessages.transactions.bulk.savedAll",
+      messageParams: { saved: 1, skipped: 0, failed: 0 },
+      message: "Saved 1 transaction successfully",
       saved: 1,
       skipped: 0,
       failed: 0,
@@ -192,7 +210,9 @@ describe("UploadBulkTransactionForm (UI-05)", () => {
     fireEvent.click(saveButton)
 
     await waitFor(() => expect(mockCreateBulkTransactions).toHaveBeenCalled())
-    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith("Transactions saved"))
+    await waitFor(() =>
+      expect(mockToastSuccess).toHaveBeenCalledWith("Saved 1 transaction successfully")
+    )
     expect(mockPush).toHaveBeenCalledWith("/transactions")
   })
 
@@ -241,6 +261,18 @@ describe("UploadBulkTransactionForm (UI-05)", () => {
     renderForm()
     const dropzone = within(document.body).getByLabelText(/drag your file here/i)
     expect(dropzone).toBeInTheDocument()
+  })
+
+  it("renders the upload form in Spanish", () => {
+    renderForm(undefined, es, "es")
+
+    expect(
+      within(document.body).getByText("Cuenta bancaria de destino")
+    ).toBeInTheDocument()
+    expect(within(document.body).getByText("Moneda")).toBeInTheDocument()
+    expect(
+      within(document.body).getByLabelText(/arrastra tu archivo aquí/i)
+    ).toBeInTheDocument()
   })
 })
 
@@ -333,6 +365,8 @@ describe("UploadBulkTransactionForm - sugerencias de categorías con IA", () => 
 
     mockSuggestTransactionCategories.mockResolvedValueOnce({
       success: true,
+      messageKey: "ServerMessages.transactions.aiSuggested",
+      messageParams: { assigned: 1, total: 1 },
       message: "1 of 1 transactions have a suggested category",
       suggestions: [
         { tempId: "1", categoryId: "5", confidence: "high", reason: "Supermercado" },
@@ -374,6 +408,8 @@ describe("UploadBulkTransactionForm - sugerencias de categorías con IA", () => 
 
     mockSuggestTransactionCategories.mockResolvedValueOnce({
       success: true,
+      messageKey: "ServerMessages.transactions.aiSuggested",
+      messageParams: { assigned: 1, total: 1 },
       message: "1 of 1 transactions have a suggested category",
       suggestions: [
         { tempId: "1", categoryId: "5", confidence: "high", reason: null },
@@ -418,6 +454,8 @@ describe("UploadBulkTransactionForm - sugerencias de categorías con IA", () => 
 
     mockSuggestTransactionCategories.mockResolvedValueOnce({
       success: true,
+      messageKey: "ServerMessages.transactions.aiSuggested",
+      messageParams: { assigned: 2, total: 2 },
       message: "2 of 2 transactions have a suggested category",
       suggestions: [
         { tempId: "1", categoryId: "5", confidence: "high", reason: null },
@@ -454,6 +492,7 @@ describe("UploadBulkTransactionForm - sugerencias de categorías con IA", () => 
 
     mockSuggestTransactionCategories.mockResolvedValueOnce({
       success: false,
+      messageKey: "ServerMessages.transactions.aiNoSuggestions",
       message: "Gemini could not suggest categories. Please try again.",
       suggestions: [],
     })
@@ -535,6 +574,8 @@ describe("UploadBulkTransactionForm - duplicados contra la base", () => {
 
     mockCreateBulkTransactions.mockResolvedValueOnce({
       success: true,
+      messageKey: "ServerMessages.transactions.bulk.duplicatesOnly",
+      messageParams: { saved: 0, skipped: 1, failed: 0 },
       message: "1 transaction was already imported",
       saved: 0,
       skipped: 1,
@@ -574,6 +615,8 @@ describe("UploadBulkTransactionForm - duplicados contra la base", () => {
 
     mockCreateBulkTransactions.mockResolvedValueOnce({
       success: true,
+      messageKey: "ServerMessages.transactions.bulk.savedAll",
+      messageParams: { saved: 1, skipped: 0, failed: 0 },
       message: "Saved 1 transaction successfully",
       saved: 1,
       skipped: 0,
@@ -727,6 +770,8 @@ describe("UploadBulkTransactionForm - archivo ya importado y refresco del previe
 
     mockCreateBulkTransactions.mockResolvedValueOnce({
       success: true,
+      messageKey: "ServerMessages.transactions.bulk.savedAll",
+      messageParams: { saved: 1, skipped: 0, failed: 0 },
       message: "Saved 1 transaction successfully",
       saved: 1,
       skipped: 0,

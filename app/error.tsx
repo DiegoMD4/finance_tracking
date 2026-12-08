@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, startTransition, useState } from "react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 
 export default function Error({
@@ -10,6 +11,7 @@ export default function Error({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  const t = useTranslations("Error")
   const [isRetrying, setIsRetrying] = useState(false)
 
   useEffect(() => {
@@ -28,15 +30,13 @@ export default function Error({
 
   return (
     <div className="flex min-h-[80vh] flex-col items-center justify-center gap-4 p-4 text-center">
-      <h2 className="text-xl font-bold">
-        An unexpected error occurred. Please try again.
-      </h2>
+      <h2 className="text-xl font-bold">{t("title")}</h2>
       <p className="max-w-md text-sm text-muted-foreground">
-        Something went wrong while loading the page content.
+        {t("description")}
       </p>
 
       <Button onClick={handleRetry} disabled={isRetrying}>
-        {isRetrying ? "Retrying..." : "Reload page"}
+        {isRetrying ? t("retrying") : t("retry")}
       </Button>
     </div>
   )

@@ -147,7 +147,7 @@ describe("createCategory", () => {
 
     // Entonces: retorna éxito
     expect(result?.success).toBe(true)
-    expect(result?.message).toBe("Category created successfully")
+    expect(result?.messageKey).toBe("ServerMessages.categories.created")
 
     // Y: la categoría quedó persistida con el userId de la sesión
     const [category] = await db
@@ -173,7 +173,7 @@ describe("createCategory", () => {
 
     // Entonces: retorna Unauthorized
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Unauthorized: a valid session is required")
+    expect(result?.messageKey).toBe("ServerMessages.errors.unauthorized")
 
     // Y: no se insertó nada
     const rows = await db.select().from(categories)
@@ -193,8 +193,10 @@ describe("createCategory", () => {
 
     // Entonces: Zod rechaza el campo y no se persiste nada
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Invalid form data")
-    expect(result?.error?.name).toBe("Category name is required")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.categories.invalidFormData"
+    )
+    expect(result?.error?.name).toBe("Validation.categories.nameRequired")
 
     const rows = await db.select().from(categories)
     expect(rows).toHaveLength(0)
@@ -213,8 +215,10 @@ describe("createCategory", () => {
 
     // Entonces: Zod rechaza el icon y no se persiste nada
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Invalid form data")
-    expect(result?.error?.icon).toBe("Please select a valid icon")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.categories.invalidFormData"
+    )
+    expect(result?.error?.icon).toBe("Validation.categories.iconInvalid")
 
     const rows = await db.select().from(categories)
     expect(rows).toHaveLength(0)
@@ -233,10 +237,10 @@ describe("createCategory", () => {
 
     // Entonces: Zod rechaza el color y no se persiste nada
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Invalid form data")
-    expect(result?.error?.color).toBe(
-      "Color must be a valid hex code, e.g. #64748b"
+    expect(result?.messageKey).toBe(
+      "ServerMessages.categories.invalidFormData"
     )
+    expect(result?.error?.color).toBe("Validation.categories.colorInvalid")
 
     const rows = await db.select().from(categories)
     expect(rows).toHaveLength(0)
@@ -263,7 +267,7 @@ describe("updateCategory", () => {
 
     // Entonces: retorna éxito
     expect(result?.success).toBe(true)
-    expect(result?.message).toBe("Category updated successfully")
+    expect(result?.messageKey).toBe("ServerMessages.categories.updated")
 
     // Y: todos los campos quedaron actualizados en la base de datos
     const [category] = await db
@@ -292,7 +296,7 @@ describe("updateCategory", () => {
 
     // Entonces: la acción detecta que no se actualizó ninguna fila
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Category not found")
+    expect(result?.messageKey).toBe("ServerMessages.categories.notFound")
 
     // Y: no se creó ninguna categoría ni se revalidó
     const rows = await db.select().from(categories)
@@ -317,7 +321,7 @@ describe("updateCategory", () => {
 
     // Entonces: el filtro por userId no afecta ninguna fila
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Category not found")
+    expect(result?.messageKey).toBe("ServerMessages.categories.notFound")
 
     // Y: la categoría original queda intacta
     const [category] = await db
@@ -338,7 +342,7 @@ describe("updateCategory", () => {
 
     // Entonces: retorna error de id faltante
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Missing or invalid category ID")
+    expect(result?.messageKey).toBe("ServerMessages.categories.missingId")
   })
 
   it("C-08: sin sesión retorna Unauthorized y no actualiza", async () => {
@@ -355,7 +359,7 @@ describe("updateCategory", () => {
 
     // Entonces: retorna Unauthorized
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Unauthorized: a valid session is required")
+    expect(result?.messageKey).toBe("ServerMessages.errors.unauthorized")
 
     // Y: la categoría no fue modificada
     const [category] = await db
@@ -379,7 +383,7 @@ describe("deleteCategory", () => {
 
     // Entonces: retorna éxito
     expect(result.success).toBe(true)
-    expect(result.message).toBe("Category deleted")
+    expect(result.messageKey).toBe("ServerMessages.categories.deleted")
 
     // Y: la fila ya no existe
     const rows = await db
@@ -406,7 +410,9 @@ describe("deleteCategory", () => {
 
     // Entonces: retorna el error específico
     expect(result.success).toBe(false)
-    expect(result.message).toBe("The default category can't be deleted")
+    expect(result.messageKey).toBe(
+      "ServerMessages.categories.defaultCategoryUndeletable"
+    )
 
     // Y: la categoría sigue existiendo
     const rows = await db
@@ -427,7 +433,7 @@ describe("deleteCategory", () => {
 
     // Entonces: retorna Category not found
     expect(result.success).toBe(false)
-    expect(result.message).toBe("Category not found")
+    expect(result.messageKey).toBe("ServerMessages.categories.notFound")
   })
 
   it("C-12: no permite eliminar la categoría de otro usuario", async () => {
@@ -445,7 +451,7 @@ describe("deleteCategory", () => {
 
     // Entonces: retorna el error de propiedad
     expect(result.success).toBe(false)
-    expect(result.message).toBe("You can only delete your own categories")
+    expect(result.messageKey).toBe("ServerMessages.categories.forbidden")
 
     // Y: la categoría ajena sigue existiendo
     const rows = await db

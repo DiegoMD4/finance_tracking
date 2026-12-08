@@ -2,6 +2,9 @@ import { render, cleanup, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { deleteCategory } from "@/server/categories/actions"
 import { DEFAULT_CATEGORY_NAME } from "@/lib/categories"
 import type { Category } from "@/types/categories.types"
@@ -40,6 +43,18 @@ const categories: Category[] = [
   },
 ]
 
+function renderTable(
+  data: Category[],
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <TableCategories data={data} />
+    </NextIntlClientProvider>
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -47,7 +62,7 @@ afterEach(() => {
 
 describe("TableCategories (UI-13)", () => {
   it("renders the category rows", () => {
-    render(<TableCategories data={categories} />)
+    renderTable(categories)
 
     expect(screen.getByText("Groceries")).toBeInTheDocument()
     expect(screen.getByText("#64748b")).toBeInTheDocument()
@@ -56,7 +71,7 @@ describe("TableCategories (UI-13)", () => {
   })
 
   it("shows the empty state when there are no categories", () => {
-    render(<TableCategories data={[]} />)
+    renderTable([])
 
     expect(
       screen.getByText(/there is no categories created for this user/i)
@@ -65,7 +80,7 @@ describe("TableCategories (UI-13)", () => {
 
   it("navigates to the category detail from the actions menu", async () => {
     const user = userEvent.setup()
-    render(<TableCategories data={categories} />)
+    renderTable(categories)
 
     await user.click(screen.getAllByRole("button", { name: /open menu/i })[0])
     await user.click(await screen.findByRole("menuitem", { name: /edit/i }))
@@ -75,7 +90,7 @@ describe("TableCategories (UI-13)", () => {
 
   it("disables delete for the default category", async () => {
     const user = userEvent.setup()
-    render(<TableCategories data={categories} />)
+    renderTable(categories)
 
     await user.click(screen.getAllByRole("button", { name: /open menu/i })[1])
     const deleteItem = await screen.findByRole("menuitem", {
@@ -87,10 +102,11 @@ describe("TableCategories (UI-13)", () => {
 
   it("deletes a non-default category", async () => {
     const user = userEvent.setup()
-    render(<TableCategories data={categories} />)
+    renderTable(categories)
 
     mockDeleteCategory.mockResolvedValueOnce({
       success: true,
+      messageKey: "ServerMessages.categories.deleted",
       message: "Category deleted",
     })
 
@@ -102,5 +118,15 @@ describe("TableCategories (UI-13)", () => {
     await waitFor(() =>
       expect(mockToastSuccess).toHaveBeenCalledWith("Category deleted")
     )
+  })
+
+  it("renders the table in Spanish", () => {
+    renderTable([], es as typeof en, "es")
+
+    expect(screen.getByText("Icono")).toBeInTheDocument()
+    expect(screen.getByText("Nombre")).toBeInTheDocument()
+    expect(
+      screen.getByText("No hay categorías creadas para este usuario")
+    ).toBeInTheDocument()
   })
 })

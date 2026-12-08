@@ -3,6 +3,7 @@
 import { AlertDialogDestructive } from "@/components/ui/alert-dialog-destructive"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 
 import { deleteCategory } from "@/server/categories/actions"
 
@@ -19,6 +20,8 @@ export default function ConfirmDeleteCategory({
   open,
   onOpenChange,
 }: ConfirmDeleteCategoryProps) {
+  const t = useTranslations("Categories.delete")
+  const tRoot = useTranslations()
   const router = useRouter()
 
   const handleDelete = async () => {
@@ -26,27 +29,30 @@ export default function ConfirmDeleteCategory({
       const res = await deleteCategory(categoryId)
 
       if (res?.success) {
-        toast.success("Category deleted")
+        const message = res.messageKey ? tRoot(res.messageKey) : res.message
+        toast.success(message)
         router.push("/categories")
       } else {
-        toast.error(res?.message || "Unknown error")
+        const message = res?.messageKey ? tRoot(res.messageKey) : res?.message
+        toast.error(message || t("error"))
       }
     } catch (error) {
       console.error(error)
-      toast.error("An error occurred, try again")
+      toast.error(t("error"))
     }
   }
 
-  const itemName = categoryName ?? "category"
+  const itemName = categoryName ?? t("defaultName")
 
   return (
     <AlertDialogDestructive
       open={open}
       onOpenChange={onOpenChange}
-      title={`Delete ${itemName}?`}
-      description="This will permanently delete this category. This can't be undone."
-      cancelLabel="Cancel"
-      actionLabel="Delete"
+      title={t("title", { name: itemName })}
+      description={t("description")}
+      cancelLabel={t("cancel")}
+      actionLabel={t("delete")}
+      actionLoadingLabel={t("deleting")}
       onAction={handleDelete}
     />
   )

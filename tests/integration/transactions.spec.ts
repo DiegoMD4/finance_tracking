@@ -226,7 +226,7 @@ describe("createTransaction", () => {
 
     // Entonces: retorna éxito y la fila queda persistida
     expect(result?.success).toBe(true)
-    expect(result?.message).toBe("Transaction created successfully")
+    expect(result?.messageKey).toBe("ServerMessages.transactions.created")
 
     const rows = await db
       .select()
@@ -288,7 +288,7 @@ describe("createTransaction", () => {
 
     // Entonces: retorna Unauthorized
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Unauthorized: a valid session is required")
+    expect(result?.messageKey).toBe("ServerMessages.errors.unauthorized")
 
     // Y: no se insertó nada
     const rows = await db.select().from(transactions)
@@ -403,7 +403,9 @@ describe("createTransaction", () => {
 
     // Entonces: la cuenta no se encuentra en su sesión y no se inserta
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Bank account not found")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.transactions.accountNotFound"
+    )
 
     const rows = await db.select().from(transactions)
     expect(rows).toHaveLength(0)
@@ -428,8 +430,12 @@ describe("createTransaction", () => {
 
     // Entonces: Zod rechaza la fecha y no se persiste nada
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Invalid form data")
-    expect(result?.error?.transactionDate).toBe("Can't submit a future date")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.transactions.invalidFormData"
+    )
+    expect(result?.error?.transactionDate).toBe(
+      "Validation.transactions.dateFuture"
+    )
 
     const rows = await db.select().from(transactions)
     expect(rows).toHaveLength(0)
@@ -448,11 +454,13 @@ describe("createTransaction", () => {
 
     // Entonces: cada campo inválido tiene su error y no se persiste nada
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Invalid form data")
-    expect(result?.error?.accountId).toBe("Bank account is required")
-    expect(result?.error?.amount).toBe(
-      "Amount must be a valid number with up to 2 decimals"
+    expect(result?.messageKey).toBe(
+      "ServerMessages.transactions.invalidFormData"
     )
+    expect(result?.error?.accountId).toBe(
+      "Validation.transactions.accountRequired"
+    )
+    expect(result?.error?.amount).toBe("Validation.transactions.amountFormat")
 
     const rows = await db.select().from(transactions)
     expect(rows).toHaveLength(0)
@@ -488,7 +496,7 @@ describe("updateTransaction", () => {
 
     // Entonces: retorna éxito
     expect(result?.success).toBe(true)
-    expect(result?.message).toBe("Transaction updated successfully")
+    expect(result?.messageKey).toBe("ServerMessages.transactions.updated")
 
     // Y: todos los campos quedaron actualizados en la base de datos
     const [row] = await db
@@ -516,7 +524,7 @@ describe("updateTransaction", () => {
 
     // Entonces: retorna error de id faltante
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Missing or invalid transaction ID")
+    expect(result?.messageKey).toBe("ServerMessages.transactions.missingId")
   })
 
   it("T-10: sin sesión retorna Unauthorized y no actualiza", async () => {
@@ -544,7 +552,7 @@ describe("updateTransaction", () => {
 
     // Entonces: retorna Unauthorized
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Unauthorized: a valid session is required")
+    expect(result?.messageKey).toBe("ServerMessages.errors.unauthorized")
 
     // Y: la transacción no fue modificada
     const [row] = await db
@@ -615,7 +623,7 @@ describe("deleteTransaction", () => {
 
     // Entonces: retorna éxito
     expect(result.success).toBe(true)
-    expect(result.message).toBe("Transaction deleted")
+    expect(result.messageKey).toBe("ServerMessages.transactions.deleted")
 
     // Y: la fila ya no existe
     const rows = await db
@@ -645,7 +653,7 @@ describe("deleteTransaction", () => {
 
     // Entonces: retorna Unauthorized
     expect(result.success).toBe(false)
-    expect(result.message).toBe("Unauthorized: a valid session is required")
+    expect(result.messageKey).toBe("ServerMessages.errors.unauthorized")
 
     // Y: la transacción sigue existiendo
     const rows = await db
@@ -673,7 +681,7 @@ describe("deleteTransaction", () => {
 
     // Entonces: la acción detecta que no se eliminó ninguna fila
     expect(result.success).toBe(false)
-    expect(result.message).toBe("Transaction not found")
+    expect(result.messageKey).toBe("ServerMessages.transactions.notFound")
 
     // Y: la transacción sigue existiendo
     const rows = await db
@@ -712,7 +720,10 @@ describe("createBulkTransactions", () => {
     expect(result?.success).toBe(true)
     expect(result?.saved).toBe(3)
     expect(result?.failed).toBe(0)
-    expect(result?.message).toBe("Saved 3 transactions successfully")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.transactions.bulk.savedAll"
+    )
+    expect(result?.messageParams).toEqual({ saved: 3, skipped: 0, failed: 0 })
     expect(result?.rows).toEqual([])
     expect(result?.savedTempIds).toEqual(["temp-0", "temp-1", "temp-2"])
 
@@ -746,7 +757,7 @@ describe("createBulkTransactions", () => {
 
     // Entonces: se rechaza sin tocar la base de datos
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Unauthorized: a valid session is required")
+    expect(result?.messageKey).toBe("ServerMessages.errors.unauthorized")
     expect(result?.saved).toBe(0)
     expect(result?.failed).toBe(0)
     expect(result?.rows).toEqual([])
@@ -769,7 +780,9 @@ describe("createBulkTransactions", () => {
 
     // Entonces: falla antes de consultar la cuenta
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Invalid bank account")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.transactions.invalidAccount"
+    )
     expect(result?.saved).toBe(0)
   })
 
@@ -786,7 +799,9 @@ describe("createBulkTransactions", () => {
 
     // Entonces: la query de cuentas (que filtra por userId) no la encuentra
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Bank account not found")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.transactions.accountNotFound"
+    )
     expect(result?.saved).toBe(0)
   })
 
@@ -805,7 +820,9 @@ describe("createBulkTransactions", () => {
 
     // Entonces: se rechaza el payload completo
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("Invalid transactions payload")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.transactions.invalidPayload"
+    )
     expect(result?.saved).toBe(0)
 
     const saved = await db.select().from(transactions)
@@ -827,11 +844,16 @@ describe("createBulkTransactions", () => {
     expect(result?.success).toBe(false)
     expect(result?.saved).toBe(1)
     expect(result?.failed).toBe(1)
-    expect(result?.message).toBe("Saved 1 transaction, 1 failed")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.transactions.bulk.savedAndFailed"
+    )
+    expect(result?.messageParams).toEqual({ saved: 1, skipped: 0, failed: 1 })
     expect(result?.savedTempIds).toEqual(["temp-0"])
     expect(result?.rows).toHaveLength(1)
     expect(result?.rows[0].tempId).toBe("temp-1")
-    expect(result?.rows[0].error).toContain("amount")
+    expect(result?.rows[0].errorKey).toBe(
+      "Validation.transactions.amountFormat"
+    )
 
     // Y: en la base de datos solo quedó la fila válida
     const saved = await db.select().from(transactions)
@@ -968,7 +990,9 @@ describe("createBulkTransactions", () => {
     expect(result?.rows).toHaveLength(1)
     const failedRow = result!.rows.find((r) => r.status === "failed")
     expect(failedRow?.tempId).toBe("temp-1")
-    expect(failedRow?.error).toBe("Invalid category")
+    expect(failedRow?.errorKey).toBe(
+      "ServerMessages.transactions.invalidCategory"
+    )
 
     // Y: solo la fila válida quedó persistida, con la categoría por defecto
     const saved = await db
@@ -999,7 +1023,9 @@ describe("createBulkTransactions", () => {
     expect(result?.failed).toBe(1)
     const failedRow = result!.rows.find((r) => r.status === "failed")
     expect(failedRow?.tempId).toBe("temp-1")
-    expect(failedRow?.error).toBe("Invalid category")
+    expect(failedRow?.errorKey).toBe(
+      "ServerMessages.transactions.invalidCategory"
+    )
 
     // Y: solo la fila válida quedó persistida
     const saved = await db
@@ -1050,7 +1076,7 @@ describe("createBulkTransactions", () => {
 
     // Entonces: se rechaza temprano antes de insertar nada
     expect(result?.success).toBe(false)
-    expect(result?.message).toBe("No categories available to assign")
+    expect(result?.messageKey).toBe("ServerMessages.transactions.noCategories")
     expect(result?.saved).toBe(0)
     expect(result?.failed).toBe(0)
 

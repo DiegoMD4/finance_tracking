@@ -7,13 +7,13 @@ import {
   CollapsibleContent,
   Collapsible,
 } from "@/components/ui/collapsible"
-import { formatCurrency, type Currency } from "@/lib/utils"
+import { formatCurrency, formatDate, type Currency } from "@/lib/utils"
 
 import { BankAccounts } from "@/types/bank-accounts.types"
 import { ChevronDownIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useTransition } from "react"
-import { toast } from "sonner"
+import { useLocale, useTranslations } from "next-intl"
 import ConfirmDeleteBankAccount from "./ConfirmDeleteBankAccount"
 
 interface BankAccountsCardProps {
@@ -21,7 +21,11 @@ interface BankAccountsCardProps {
 }
 
 export default function BankAccountsCard({ data }: BankAccountsCardProps) {
-  const [isPending, startTransition] = useTransition()
+  const t = useTranslations("BankAccounts.card")
+  const tTypes = useTranslations("BankAccounts.accountTypesShort")
+  const tDelete = useTranslations("BankAccounts.delete")
+  const locale = useLocale()
+  const [isPending] = useTransition()
   const router = useRouter()
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
   const [deleteTargetId, setDeleteTargetId] = React.useState<number | null>(null)
@@ -31,11 +35,17 @@ export default function BankAccountsCard({ data }: BankAccountsCardProps) {
     setDeleteDialogOpen(true)
   }
 
+  const accountTypeLabel = (key: string | null) => {
+    if (key === "savings" || key === "checking" || key === "payroll") {
+      return tTypes(key)
+    }
+
+    return key ?? "—"
+  }
+
   if (data.length === 0) {
     return (
-      <p className="px-2 text-sm text-muted-foreground">
-        There are no bank accounts registered yet.
-      </p>
+      <p className="px-2 text-sm text-muted-foreground">{t("empty")}</p>
     )
   }
   return (
@@ -65,43 +75,44 @@ export default function BankAccountsCard({ data }: BankAccountsCardProps) {
               <CollapsibleContent className="flex flex-col gap-y-4 p-4 pt-2 font-mono text-xs">
                 <ul className="space-y-1.5 border-t border-muted/50 pt-3 text-muted-foreground">
                   <li className="flex justify-between">
-                    <span>Bank Name:</span>
+                    <span>{t("bankName")}</span>
                     <span className="font-medium text-foreground">
                       {element.bankName}
                     </span>
                   </li>
                   <li className="flex justify-between">
-                    <span>Currency:</span>
+                    <span>{t("currency")}</span>
                     <span className="font-medium text-foreground">
                       {element.accountCurrency}
                     </span>
                   </li>
                   <li className="flex justify-between">
-                    <span>Account Type:</span>
+                    <span>{t("accountType")}</span>
                     <span className="font-medium text-foreground capitalize">
-                      {element.bankAccountType}
+                      {accountTypeLabel(element.bankAccountType)}
                     </span>
                   </li>
                   <li className="flex justify-between">
-                    <span>Opening Balance:</span>
+                    <span>{t("openingBalance")}</span>
                     <span className="font-bold text-foreground">
                       {formatCurrency(
                         element.openingBalance,
-                        (element.accountCurrency ?? "HNL") as Currency
+                        (element.accountCurrency ?? "HNL") as Currency,
+                        locale
                       )}
                     </span>
                   </li>
                   {element.accountEmail && (
                     <li className="flex flex-col gap-y-0.5 pt-1">
-                      <span>Email:</span>
+                      <span>{t("email")}</span>
                       <span className="break-all text-foreground">
                         {element.accountEmail}
                       </span>
                     </li>
                   )}
                   <li className="flex justify-between pt-2 text-[10px] opacity-60">
-                    <span>Created:</span>
-                    <span>{element.createdAt.toLocaleDateString()}</span>
+                    <span>{t("created")}</span>
+                    <span>{formatDate(element.createdAt, locale)}</span>
                   </li>
                 </ul>
 
@@ -115,7 +126,7 @@ export default function BankAccountsCard({ data }: BankAccountsCardProps) {
                       )
                     }
                   >
-                    Edit
+                    {t("edit")}
                   </Button>
                   <Button
                     size="xs"
@@ -125,7 +136,7 @@ export default function BankAccountsCard({ data }: BankAccountsCardProps) {
                       handleOpenDeleteDialog(element.id)
                     }}
                   >
-                    {isPending ? "Deleting" : "Delete"}
+                    {isPending ? t("deleting") : t("delete")}
                   </Button>
                 </div>
               </CollapsibleContent>
@@ -139,7 +150,7 @@ export default function BankAccountsCard({ data }: BankAccountsCardProps) {
           bankAccountId={deleteTargetId}
           bankAccountName={
             data.find((e) => e.id === deleteTargetId)?.accountName ??
-            "bank account"
+            tDelete("defaultName")
           }
           open={deleteDialogOpen}
           onOpenChange={(open) => {

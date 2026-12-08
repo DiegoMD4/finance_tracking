@@ -1,3 +1,5 @@
+"use client"
+
 import {
   Table,
   TableBody,
@@ -9,27 +11,39 @@ import {
 
 import { BankAccounts } from "@/types/bank-accounts.types"
 import BankAccountTableActions from "./ActionsBankAccountTable"
-import { formatCurrency, type Currency } from "@/lib/utils"
-
+import { formatCurrency, formatDate, type Currency } from "@/lib/utils"
+import { useLocale, useTranslations } from "next-intl"
 
 interface InventoryItemsTableProps {
   data: BankAccounts[]
 }
 
 export function BankAccountsTable({ data }: InventoryItemsTableProps) {
+  const t = useTranslations("BankAccounts.table")
+  const tTypes = useTranslations("BankAccounts.accountTypesShort")
+  const locale = useLocale()
+
+  const accountTypeLabel = (key: string | null) => {
+    if (key === "savings" || key === "checking" || key === "payroll") {
+      return tTypes(key)
+    }
+
+    return key ?? "—"
+  }
+
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Account Name</TableHead>
-          <TableHead>Bank</TableHead>
-          <TableHead>Account Number</TableHead>
-          <TableHead>Associated Email</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>Currency</TableHead>
-          <TableHead>Opening Balance</TableHead>
-          <TableHead>Created At</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
+          <TableHead>{t("accountName")}</TableHead>
+          <TableHead>{t("bank")}</TableHead>
+          <TableHead>{t("accountNumber")}</TableHead>
+          <TableHead>{t("email")}</TableHead>
+          <TableHead>{t("type")}</TableHead>
+          <TableHead>{t("currency")}</TableHead>
+          <TableHead>{t("openingBalance")}</TableHead>
+          <TableHead>{t("createdAt")}</TableHead>
+          <TableHead className="text-right">{t("actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -44,15 +58,16 @@ export function BankAccountsTable({ data }: InventoryItemsTableProps) {
               <TableCell className="font-medium">
                 {element.accountEmail}
               </TableCell>
-              <TableCell>{element.bankAccountType}</TableCell>
+              <TableCell>{accountTypeLabel(element.bankAccountType)}</TableCell>
               <TableCell>{element.accountCurrency}</TableCell>
               <TableCell>
                 {formatCurrency(
                   element.openingBalance,
-                  (element.accountCurrency ?? "HNL") as Currency
+                  (element.accountCurrency ?? "HNL") as Currency,
+                  locale
                 )}
               </TableCell>
-              <TableCell>{element.createdAt.toLocaleDateString()}</TableCell>
+              <TableCell>{formatDate(element.createdAt, locale)}</TableCell>
               <TableCell className="text-right">
                 <BankAccountTableActions bankAccount={element} />
               </TableCell>
@@ -61,7 +76,7 @@ export function BankAccountsTable({ data }: InventoryItemsTableProps) {
         ) : (
           <TableRow>
             <TableCell className="text-center" colSpan={9}>
-              There is not accounts created for this user
+              {t("empty")}
             </TableCell>
           </TableRow>
         )}

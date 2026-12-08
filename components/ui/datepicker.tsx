@@ -2,6 +2,8 @@
 
 import * as React from "react"
 import { format } from "date-fns"
+import { enUS, es } from "date-fns/locale"
+import { useLocale, useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -25,12 +27,17 @@ export function DatePickerSimple({
 
   /*   defaultValue, */
 }: DatePickerSimpleProps) {
+  const locale = useLocale()
+  const tCommon = useTranslations("Common")
+  const dateFnsLocale = locale === "es" ? es : enUS
   const [open, setOpen] = React.useState(false)
   const [date, setDate] = React.useState<Date | undefined>(new Date())
 
   return (
     <Field className="mx-auto w-44">
-      <FieldLabel htmlFor={name}>{label ? label : "Select date"}</FieldLabel>
+      <FieldLabel htmlFor={name}>
+        {label ? label : tCommon("selectDate")}
+      </FieldLabel>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -39,7 +46,11 @@ export function DatePickerSimple({
             type="button"
             className="justify-between font-normal"
           >
-            <span>{date ? format(date, "dd/MM/yyyy") : "Select date"} </span>
+            <span>
+              {date
+                ? format(date, "dd/MM/yyyy", { locale: dateFnsLocale })
+                : tCommon("selectDate")}{" "}
+            </span>
             <CalendarDays />
           </Button>
         </PopoverTrigger>
@@ -49,6 +60,7 @@ export function DatePickerSimple({
             selected={date}
             defaultMonth={date}
             captionLayout="dropdown"
+            locale={dateFnsLocale}
             onSelect={(date) => {
               setDate(date)
               setOpen(false)

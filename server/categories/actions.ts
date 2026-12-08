@@ -6,6 +6,8 @@ import { categories, transactions } from "@/db/schema/schema"
 import { getDefaultCategory } from "@/server/categories/queries"
 import {
   CategoriesActionState,
+  CategoriesValidationKey,
+  CategoryDeleteResult,
   CreateCategory,
   UpdateCategory,
 } from "@/types/categories.types"
@@ -28,6 +30,7 @@ export const createCategory = async (
   if (!userId) {
     return {
       success: false,
+      messageKey: "ServerMessages.errors.unauthorized",
       message: "Unauthorized: a valid session is required",
       fields: rawFields,
     }
@@ -39,11 +42,18 @@ export const createCategory = async (
     const fieldErrors = z.treeifyError(validatedFields.error)
     return {
       success: false,
+      messageKey: "ServerMessages.categories.invalidFormData",
       message: "Invalid form data",
       error: {
-        name: fieldErrors.properties?.name?.errors[0],
-        icon: fieldErrors.properties?.icon?.errors[0],
-        color: fieldErrors.properties?.color?.errors[0],
+        name: fieldErrors.properties?.name?.errors[0] as
+          | CategoriesValidationKey
+          | undefined,
+        icon: fieldErrors.properties?.icon?.errors[0] as
+          | CategoriesValidationKey
+          | undefined,
+        color: fieldErrors.properties?.color?.errors[0] as
+          | CategoriesValidationKey
+          | undefined,
       },
       fields: rawFields,
     }
@@ -63,6 +73,7 @@ export const createCategory = async (
 
     return {
       success: true,
+      messageKey: "ServerMessages.categories.created",
       message: "Category created successfully",
       fields: rawFields,
     }
@@ -71,7 +82,12 @@ export const createCategory = async (
 
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error"
-    return { success: false, message: errorMessage, fields: rawFields }
+    return {
+      success: false,
+      messageKey: "ServerMessages.errors.unexpected",
+      message: errorMessage,
+      fields: rawFields,
+    }
   }
 }
 
@@ -90,6 +106,7 @@ export const updateCategory = async (
   if (!categoryId || isNaN(categoryId)) {
     return {
       success: false,
+      messageKey: "ServerMessages.categories.missingId",
       message: "Missing or invalid category ID",
       fields: rawFields,
     }
@@ -99,6 +116,7 @@ export const updateCategory = async (
   if (!userId) {
     return {
       success: false,
+      messageKey: "ServerMessages.errors.unauthorized",
       message: "Unauthorized: a valid session is required",
       fields: rawFields,
     }
@@ -110,11 +128,18 @@ export const updateCategory = async (
     const fieldErrors = z.treeifyError(validatedFields.error)
     return {
       success: false,
+      messageKey: "ServerMessages.categories.invalidFormData",
       message: "Invalid form data",
       error: {
-        name: fieldErrors.properties?.name?.errors[0],
-        icon: fieldErrors.properties?.icon?.errors[0],
-        color: fieldErrors.properties?.color?.errors[0],
+        name: fieldErrors.properties?.name?.errors[0] as
+          | CategoriesValidationKey
+          | undefined,
+        icon: fieldErrors.properties?.icon?.errors[0] as
+          | CategoriesValidationKey
+          | undefined,
+        color: fieldErrors.properties?.color?.errors[0] as
+          | CategoriesValidationKey
+          | undefined,
       },
       fields: rawFields,
     }
@@ -136,6 +161,7 @@ export const updateCategory = async (
     if (updateResult.affectedRows === 0) {
       return {
         success: false,
+        messageKey: "ServerMessages.categories.notFound",
         message: "Category not found",
         fields: rawFields,
       }
@@ -145,6 +171,7 @@ export const updateCategory = async (
 
     return {
       success: true,
+      messageKey: "ServerMessages.categories.updated",
       message: "Category updated successfully",
       fields: rawFields,
     }
@@ -153,14 +180,25 @@ export const updateCategory = async (
 
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error"
-    return { success: false, message: errorMessage, fields: rawFields }
+    return {
+      success: false,
+      messageKey: "ServerMessages.errors.unexpected",
+      message: errorMessage,
+      fields: rawFields,
+    }
   }
 }
 
-export const deleteCategory = async (id: number) => {
+export const deleteCategory = async (
+  id: number
+): Promise<CategoryDeleteResult> => {
   const userId = await getSessionUserId()
   if (!userId) {
-    return { success: false, message: "Unauthorized: a valid session is required" }
+    return {
+      success: false,
+      messageKey: "ServerMessages.errors.unauthorized",
+      message: "Unauthorized: a valid session is required",
+    }
   }
 
   try {
@@ -169,6 +207,7 @@ export const deleteCategory = async (id: number) => {
     if (!defaultCategory.ok) {
       return {
         success: false,
+        messageKey: "ServerMessages.categories.defaultCategoryMissing",
         message: "Couldn't resolve the default category, try again later",
       }
     }
@@ -178,6 +217,7 @@ export const deleteCategory = async (id: number) => {
     if (id === defaultCategoryId) {
       return {
         success: false,
+        messageKey: "ServerMessages.categories.defaultCategoryUndeletable",
         message: "The default category can't be deleted",
       }
     }
@@ -189,12 +229,17 @@ export const deleteCategory = async (id: number) => {
       .limit(1)
 
     if (!target) {
-      return { success: false, message: "Category not found" }
+      return {
+        success: false,
+        messageKey: "ServerMessages.categories.notFound",
+        message: "Category not found",
+      }
     }
 
     if (target.userId !== userId) {
       return {
         success: false,
+        messageKey: "ServerMessages.categories.forbidden",
         message: "You can only delete your own categories",
       }
     }
@@ -220,11 +265,19 @@ export const deleteCategory = async (id: number) => {
     revalidatePath("/categories")
     revalidatePath("/transactions")
 
-    return { success: true, message: "Category deleted" }
+    return {
+      success: true,
+      messageKey: "ServerMessages.categories.deleted",
+      message: "Category deleted",
+    }
   } catch (error) {
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error"
 
-    return { success: false, message: errorMessage }
+    return {
+      success: false,
+      messageKey: "ServerMessages.errors.unexpected",
+      message: errorMessage,
+    }
   }
 }

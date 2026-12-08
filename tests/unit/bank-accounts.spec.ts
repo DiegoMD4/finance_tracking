@@ -40,7 +40,7 @@ describe("checkDuplicateAccount (unit)", () => {
     // Entonces: marca duplicado solo por número
     expect(result.isDuplicate).toBe(true)
     expect(result.errors).toMatchObject({
-      accountNumber: "This account number is already registered",
+      accountNumber: "Validation.bankAccounts.accountNumberDuplicate",
     })
     expect(result.errors).not.toHaveProperty("accountName")
   })
@@ -61,8 +61,7 @@ describe("checkDuplicateAccount (unit)", () => {
     // Entonces: marca duplicado solo por nombre
     expect(result.isDuplicate).toBe(true)
     expect(result.errors).toMatchObject({
-      accountName:
-        "You already have an account registered with this account name",
+      accountName: "Validation.bankAccounts.accountNameDuplicate",
     })
     expect(result.errors).not.toHaveProperty("accountNumber")
   })

@@ -1,15 +1,30 @@
 import { render, cleanup, screen } from "@testing-library/react"
 import { describe, it, expect, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { ChartPieSimple } from "./pie-chart"
 
 afterEach(() => {
   cleanup()
 })
 
+function renderChart(
+  props: React.ComponentProps<typeof ChartPieSimple>,
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <ChartPieSimple {...props} />
+    </NextIntlClientProvider>
+  )
+}
+
 describe("ChartPieSimple (UI-10)", () => {
   it("renders the card title", () => {
-    render(<ChartPieSimple data={[]} currency="HNL" />)
+    renderChart({ data: [], currency: "HNL" })
 
     expect(screen.getByText("Funds distribution by account")).toBeInTheDocument()
   })
@@ -20,10 +35,18 @@ describe("ChartPieSimple (UI-10)", () => {
       { name: "Checking", type: "checking", value: 500 },
     ]
 
-    const { container } = render(<ChartPieSimple data={data} currency="HNL" />)
+    const { container } = renderChart({ data, currency: "HNL" })
 
     const style = container.querySelector("style")
     expect(style?.textContent).toContain("--color-savings-account")
     expect(style?.textContent).toContain("--color-checking")
+  })
+
+  it("renders the chart in Spanish", () => {
+    renderChart({ data: [], currency: "HNL" }, es as typeof en, "es")
+
+    expect(
+      screen.getByText("Distribución de fondos por cuenta")
+    ).toBeInTheDocument()
   })
 })

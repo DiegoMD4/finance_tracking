@@ -23,8 +23,9 @@ import { Input } from "@/components/ui/input"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
-import { useActionState, useEffect, useState } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
+import { useTranslations } from "next-intl"
 import {
   BankAccountActionState,
   BankAccounts,
@@ -45,6 +46,9 @@ export default function FormBankAccounts({
   formType = "CREATE",
   name,
 }: FormBankAccountsProps) {
+  const t = useTranslations("BankAccounts.form")
+  const tTypes = useTranslations("BankAccounts.accountTypes")
+  const tRoot = useTranslations()
   const [balance, setBalance] = useState<string>(() => {
     return bankAccount?.openingBalance?.toString() ?? ""
   })
@@ -61,16 +65,23 @@ export default function FormBankAccounts({
   }
   const [state, formAction, isPending] = useActionState(formDispatcher, null)
 
+  // Evita repetir el toast si un refresh cambia la identidad del traductor.
+  const lastHandledState = useRef<typeof state>(null)
+
   useEffect(() => {
-    if (!state) return
+    if (!state || state === lastHandledState.current) return
+
+    lastHandledState.current = state
+
+    const message = state.messageKey ? tRoot(state.messageKey) : state.message
 
     if (state.success) {
-      toast.success(state?.message)
+      toast.success(message)
       return router.push("/bank-accounts")
     } else {
-      toast.error(state.message)
+      toast.error(message)
     }
-  }, [state, router])
+  }, [state, router, tRoot])
 
   const handleBalanceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputValue = e.target.value
@@ -91,36 +102,37 @@ export default function FormBankAccounts({
       <FieldGroup>
         <FieldSet>
           <FieldLegend>
-            {name ? `${decodeURIComponent(name)}` : "New bank account"}
+            {name ? `${decodeURIComponent(name)}` : t("newTitle")}
           </FieldLegend>
-          <FieldDescription>
-            The account you want to keep track of your transfers, deposits and
-            withdrawals.
-          </FieldDescription>
+          <FieldDescription>{t("description")}</FieldDescription>
           <FieldGroup className="grid grid-cols-1 md:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="checkout-bank-name">Bank Name</FieldLabel>
+              <FieldLabel htmlFor="checkout-bank-name">
+                {t("bankName")}
+              </FieldLabel>
 
               <Input
                 id="checkout-bank-name"
-                placeholder="Your bank"
+                placeholder={t("bankNamePlaceholder")}
                 name="bankName"
                 autoComplete="off"
                 defaultValue={bankAccount?.bankName ?? state?.fields.bankName}
                 aria-invalid={!!state?.error?.bankName}
               />
               {!state?.success && (
-                <FieldError>{state?.error?.bankName}</FieldError>
+                <FieldError>
+                  {state?.error?.bankName ? tRoot(state.error.bankName) : null}
+                </FieldError>
               )}
             </Field>
             <Field>
               <FieldLabel htmlFor="checkout-account-name">
-                Account Name
+                {t("accountName")}
               </FieldLabel>
 
               <Input
                 id="checkout-account-name"
-                placeholder="A name to identify this account"
+                placeholder={t("accountNamePlaceholder")}
                 name="accountName"
                 autoComplete="off"
                 defaultValue={
@@ -129,18 +141,22 @@ export default function FormBankAccounts({
                 aria-invalid={!!state?.error?.accountName}
               />
               {!state?.success && (
-                <FieldError>{state?.error?.accountName}</FieldError>
+                <FieldError>
+                  {state?.error?.accountName
+                    ? tRoot(state.error.accountName)
+                    : null}
+                </FieldError>
               )}
             </Field>
 
             <Field>
               <FieldLabel htmlFor="checkout-account-number">
-                Account Number
+                {t("accountNumber")}
               </FieldLabel>
 
               <Input
                 id="checkout-account-number"
-                placeholder="1234 5678 9012 3456 10"
+                placeholder={t("accountNumberPlaceholder")}
                 name="accountNumber"
                 autoComplete="off"
                 defaultValue={
@@ -148,19 +164,21 @@ export default function FormBankAccounts({
                 }
                 aria-invalid={!!state?.error?.accountNumber}
               />
-              <FieldDescription>
-                Enter your 19-digit account number.
-              </FieldDescription>
+              <FieldDescription>{t("accountNumberHint")}</FieldDescription>
               {!state?.success && (
-                <FieldError>{state?.error?.accountNumber}</FieldError>
+                <FieldError>
+                  {state?.error?.accountNumber
+                    ? tRoot(state.error.accountNumber)
+                    : null}
+                </FieldError>
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor="checkout-email">Account email</FieldLabel>
+              <FieldLabel htmlFor="checkout-email">{t("email")}</FieldLabel>
 
               <Input
                 id="checkout-email"
-                placeholder="your-email@.com"
+                placeholder={t("emailPlaceholder")}
                 name="email"
                 autoComplete="off"
                 inputMode="email"
@@ -169,14 +187,16 @@ export default function FormBankAccounts({
                 }
                 aria-invalid={!!state?.error?.accountEmail}
               />
-              <FieldDescription>
-                This email will be used to check new transactions automatically.
-              </FieldDescription>
-              <FieldError>{state?.error?.accountEmail}</FieldError>
+              <FieldDescription>{t("emailHint")}</FieldDescription>
+              <FieldError>
+                {state?.error?.accountEmail
+                  ? tRoot(state.error.accountEmail)
+                  : null}
+              </FieldError>
             </Field>
             <Field>
               <FieldLabel htmlFor="checkout-account-type">
-                Account type
+                {t("accountType")}
               </FieldLabel>
 
               <Select
@@ -189,22 +209,28 @@ export default function FormBankAccounts({
                   id="checkout-account-type"
                   aria-invalid={!!state?.error?.bankAccountType}
                 >
-                  <SelectValue placeholder="Select an account type" />
+                  <SelectValue placeholder={t("accountTypePlaceholder")} />
                 </SelectTrigger>
                 <SelectContent position="popper">
                   <SelectGroup>
-                    <SelectItem value="savings">Savings account</SelectItem>
-                    <SelectItem value="checking">Checking account</SelectItem>
-                    <SelectItem value="payroll">Payroll account</SelectItem>
+                    <SelectItem value="savings">{tTypes("savings")}</SelectItem>
+                    <SelectItem value="checking">
+                      {tTypes("checking")}
+                    </SelectItem>
+                    <SelectItem value="payroll">{tTypes("payroll")}</SelectItem>
                   </SelectGroup>
                 </SelectContent>
               </Select>
               {state?.error?.bankAccountType && (
-                <FieldError>{state.error.bankAccountType}</FieldError>
+                <FieldError>
+                  {tRoot(state.error.bankAccountType)}
+                </FieldError>
               )}
             </Field>
             <Field>
-              <FieldLabel htmlFor="checkout-currency">Currency</FieldLabel>
+              <FieldLabel htmlFor="checkout-currency">
+                {t("currency")}
+              </FieldLabel>
 
               <Select
                 name="currency"
@@ -216,28 +242,36 @@ export default function FormBankAccounts({
                   id="checkout-currency"
                   aria-invalid={!!state?.error?.accountCurrency}
                 >
-                  <SelectValue placeholder="Select a currency" />
+                  <SelectValue placeholder={t("currencyPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent position="popper">
                   <SelectGroup>
-                    <SelectItem value="HNL">HNL — Lempira hondureño</SelectItem>
-                    <SelectItem value="USD">USD — US Dollar</SelectItem>
-                    <SelectItem value="EUR">EUR — Euro</SelectItem>
+                    <SelectItem value="HNL">
+                      {t("currencyOptions.HNL")}
+                    </SelectItem>
+                    <SelectItem value="USD">
+                      {t("currencyOptions.USD")}
+                    </SelectItem>
+                    <SelectItem value="EUR">
+                      {t("currencyOptions.EUR")}
+                    </SelectItem>
                   </SelectGroup>
                 </SelectContent>
               </Select>
               {state?.error?.accountCurrency && (
-                <FieldError>{state.error.accountCurrency}</FieldError>
+                <FieldError>
+                  {tRoot(state.error.accountCurrency)}
+                </FieldError>
               )}
             </Field>
             <Field>
               <FieldLabel htmlFor="checkout-balance">
-                Opening balance
+                {t("openingBalance")}
               </FieldLabel>
 
               <Input
                 id="checkout-balance"
-                placeholder="1,000"
+                placeholder={t("openingBalancePlaceholder")}
                 name="openingBalance"
                 autoComplete="off"
                 inputMode="decimal"
@@ -246,7 +280,11 @@ export default function FormBankAccounts({
                 aria-invalid={!!state?.error?.openingBalance}
               />
 
-              <FieldError>{state?.error?.openingBalance}</FieldError>
+              <FieldError>
+                {state?.error?.openingBalance
+                  ? tRoot(state.error.openingBalance)
+                  : null}
+              </FieldError>
             </Field>
           </FieldGroup>
         </FieldSet>
@@ -254,7 +292,7 @@ export default function FormBankAccounts({
 
         <Field orientation="horizontal">
           <Button type="submit" className="cursor-pointer" disabled={isPending}>
-            {isPending ? "Submitting" : "Submit"}
+            {isPending ? t("submitting") : t("submit")}
           </Button>
 
           <Button
@@ -265,7 +303,7 @@ export default function FormBankAccounts({
             disabled={isPending}
           >
             <Link href="/bank-accounts" className="cursor-pointer">
-              Cancel
+              {t("cancel")}
             </Link>
           </Button>
         </Field>

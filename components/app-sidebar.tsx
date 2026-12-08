@@ -16,7 +16,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -27,19 +26,22 @@ import { TooltipProvider } from "./ui/tooltip"
 import ThemeMenuButton from "./ui/theme-menu-button"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 
 const items = [
-  { title: "Dashboard", url: "/dashboard", icon: ChartAreaIcon },
-  { title: "Bank Accounts", url: "/bank-accounts", icon: Landmark },
-  { title: "Transactions", url: "/transactions", icon: HandCoins },
-  { title: "Categories", url: "/categories", icon: Tags },
-  { title: "Settings", url: "/settings", icon: Settings },
-]
+  { titleKey: "dashboard", url: "/dashboard", icon: ChartAreaIcon },
+  { titleKey: "bankAccounts", url: "/bank-accounts", icon: Landmark },
+  { titleKey: "transactions", url: "/transactions", icon: HandCoins },
+  { titleKey: "categories", url: "/categories", icon: Tags },
+  { titleKey: "settings", url: "/settings", icon: Settings },
+] as const
 
 export function AppSidebar({ user }: { user: ServerUser }) {
   const router = useRouter()
   const sidebar = useSidebar()
   const pathname = usePathname()
+  const t = useTranslations("Nav")
+  const tCommon = useTranslations("Common")
   const [isLoggingOut, startTransition] = useTransition()
 
   const initials =
@@ -78,23 +80,25 @@ export function AppSidebar({ user }: { user: ServerUser }) {
               router.push("/")
             }}
           >
-            {sidebar.state === "expanded" ? "FINANCE TRACKING" : "FT"}
+            {sidebar.state === "expanded"
+              ? tCommon("appName").toUpperCase()
+              : "FT"}
           </SidebarHeader>
           <SidebarGroupContent>
             <TooltipProvider>
               <SidebarMenu>
                 {items.map((item) => (
-                  <SidebarMenuItem key={item.title}>
+                  <SidebarMenuItem key={item.titleKey}>
                     <SidebarMenuButton
                       asChild
-                      tooltip={item.title}
+                      tooltip={t(item.titleKey)}
                       isActive={isItemMenuActive(item.url)}
                       size={sidebar.state === "expanded" ? "lg" : "default"}
                       /*  size={"lg"} */
                     >
                       <Link href={item.url}>
                         <item.icon />
-                        <span className="text-sm">{item.title}</span>
+                        <span className="text-sm">{t(item.titleKey)}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -150,7 +154,7 @@ export function AppSidebar({ user }: { user: ServerUser }) {
                   onSelect={() => startTransition(() => logout())}
                 >
                   <LogOut />
-                  Log out
+                  {t("logout")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

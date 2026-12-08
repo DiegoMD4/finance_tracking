@@ -1,3 +1,5 @@
+"use client"
+
 import {
   Table,
   TableBody,
@@ -6,28 +8,36 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { cn, formatCurrency, type Currency } from "@/lib/utils"
+import { cn, formatCurrency, formatDate, type Currency } from "@/lib/utils"
 import { TransactionListItem } from "@/types/transactions.types"
 import TransactionsActions from "./TransactionsActions"
+import { useLocale, useTranslations } from "next-intl"
 
 interface TransactionsTableProps {
   data: TransactionListItem[]
 }
 
 export function TransactionsTable({ data }: TransactionsTableProps) {
+  const t = useTranslations("Transactions.table")
+  const tTypes = useTranslations("Transactions.types")
+  const locale = useLocale()
+
+  const typeLabel = (type: string) =>
+    type === "income" || type === "expense" ? tTypes(type) : type
+
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Description</TableHead>
+          <TableHead>{t("description")}</TableHead>
 
-          <TableHead>Category</TableHead>
-          <TableHead>Account</TableHead>
-          <TableHead>Bank</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>Amount</TableHead>
-          <TableHead>Created At</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
+          <TableHead>{t("category")}</TableHead>
+          <TableHead>{t("account")}</TableHead>
+          <TableHead>{t("bank")}</TableHead>
+          <TableHead>{t("type")}</TableHead>
+          <TableHead>{t("amount")}</TableHead>
+          <TableHead>{t("createdAt")}</TableHead>
+          <TableHead className="text-right">{t("actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -39,9 +49,9 @@ export function TransactionsTable({ data }: TransactionsTableProps) {
               <TableCell>{transaction.categoryName || "-"}</TableCell>
 
               <TableCell>
-                {transaction.accountName || "Unnamed account"}
+                {transaction.accountName || t("unnamedAccount")}
               </TableCell>
-              <TableCell>{transaction.bankName || "Unknown bank"}</TableCell>
+              <TableCell>{transaction.bankName || t("unknownBank")}</TableCell>
               <TableCell
                 className={cn(
                   "capitalize",
@@ -50,12 +60,12 @@ export function TransactionsTable({ data }: TransactionsTableProps) {
                     : "text-emerald-500"
                 )}
               >
-                {transaction.transactionType}
+                {typeLabel(transaction.transactionType)}
               </TableCell>
               <TableCell className="font-medium">
-                {`${formatCurrency(transaction.amount, transaction.transactionCurrency as Currency)}`}
+                {`${formatCurrency(transaction.amount, transaction.transactionCurrency as Currency, locale)}`}
               </TableCell>
-              <TableCell>{transaction.transactionDate}</TableCell>
+              <TableCell>{formatDate(transaction.transactionDate, locale)}</TableCell>
               <TableCell className="text-right">
                 <TransactionsActions transaction={transaction} />
               </TableCell>
@@ -64,7 +74,7 @@ export function TransactionsTable({ data }: TransactionsTableProps) {
         ) : (
           <TableRow>
             <TableCell className="text-center" colSpan={8}>
-              There are no transactions registered for this user.
+              {t("empty")}
             </TableCell>
           </TableRow>
         )}

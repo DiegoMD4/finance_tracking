@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 
 interface PaginationTableProps {
   page: number
@@ -30,6 +31,7 @@ export default function PaginationTable({
   hasMore,
   route,
 }: PaginationTableProps) {
+  const t = useTranslations("Common.pagination")
   const router = useRouter()
   const currentPage = isNaN(page) || page < 1 ? 1 : page
   const currentPageSize = isNaN(pageSize) ? 5 : pageSize
@@ -42,7 +44,9 @@ export default function PaginationTable({
   return (
     <div className="flex items-center justify-between gap-4">
       <Field orientation="horizontal" className="w-fit">
-        <FieldLabel htmlFor="select-rows-per-page">Rows per page</FieldLabel>
+        <FieldLabel htmlFor="select-rows-per-page">
+          {t("rowsPerPage")}
+        </FieldLabel>
         <Select
           value={String(currentPageSize)}
           onValueChange={handlePageSizeChange}
@@ -64,6 +68,7 @@ export default function PaginationTable({
         <PaginationContent>
           <PaginationItem>
             <PaginationPrevious
+              text={t("previous")}
               tabIndex={isFirstPage ? -1 : 0}
               aria-disabled={isFirstPage}
               className={
@@ -76,6 +81,7 @@ export default function PaginationTable({
           </PaginationItem>
           <PaginationItem>
             <PaginationNext
+              text={t("next")}
               href={`${route}?page=${currentPage + 1}&pageSize=${currentPageSize}`}
               className={
                 isLastPage

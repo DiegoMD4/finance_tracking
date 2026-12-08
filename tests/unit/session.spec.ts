@@ -44,6 +44,7 @@ const user = {
   name: "Ana",
   email: "ana@test.com",
   defaultCurrency: "HNL",
+  defaultLanguage: "en" as const,
 }
 
 beforeEach(() => {

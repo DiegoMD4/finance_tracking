@@ -7,21 +7,24 @@ import {
   TableCell,
   Table,
 } from "@/components/ui/table"
+import { getTranslations } from "next-intl/server"
 
-export function SkeletonTable() {
+export async function SkeletonTable() {
+  const t = await getTranslations("BankAccounts.table")
+
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Account Name</TableHead>
-          <TableHead>Bank</TableHead>
-          <TableHead>Account Number</TableHead>
-          <TableHead>Associated Email</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>Currency</TableHead>
-          <TableHead>Opening Balance</TableHead>
-          <TableHead>Created At</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
+          <TableHead>{t("accountName")}</TableHead>
+          <TableHead>{t("bank")}</TableHead>
+          <TableHead>{t("accountNumber")}</TableHead>
+          <TableHead>{t("email")}</TableHead>
+          <TableHead>{t("type")}</TableHead>
+          <TableHead>{t("currency")}</TableHead>
+          <TableHead>{t("openingBalance")}</TableHead>
+          <TableHead>{t("createdAt")}</TableHead>
+          <TableHead className="text-right">{t("actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

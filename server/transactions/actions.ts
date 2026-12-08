@@ -34,6 +34,10 @@ import {
   DuplicatePreviewResult,
   ImportBatchActionState,
   ImportBatchSummary,
+  TransactionDeleteResult,
+  TransactionsBulkMessageKey,
+  TransactionsMessageKey,
+  TransactionsValidationKey,
 } from "@/types/transactions.types"
 
 import { eq, and, isNull, sql } from "drizzle-orm"
@@ -46,7 +50,7 @@ import { canonicalAmount, normalizeForHash } from "@/lib/transactions/dedupe"
 
 type CategoryResolution =
   | { ok: true; categoryId: number }
-  | { ok: false; message: string }
+  | { ok: false; messageKey: TransactionsMessageKey; message: string }
 
 const resolveCategoryId = async (
   rawCategoryId: string,
@@ -59,17 +63,29 @@ const resolveCategoryId = async (
     const defaultCategory = await getDefaultCategory(userId)
     return defaultCategory.ok
       ? { ok: true, categoryId: defaultCategory.data }
-      : { ok: false, message: "Default category not found" }
+      : {
+          ok: false,
+          messageKey: "ServerMessages.transactions.defaultCategoryMissing",
+          message: "Default category not found",
+        }
   }
 
   if (!/^\d+$/.test(trimmed)) {
-    return { ok: false, message: "Category is invalid" }
+    return {
+      ok: false,
+      messageKey: "ServerMessages.transactions.categoryInvalid",
+      message: "Category is invalid",
+    }
   }
 
   const category = await getCategoryById({ id: Number(trimmed) })
   return category.ok
     ? { ok: true, categoryId: category.data.categoryId }
-    : { ok: false, message: "Category not found" }
+    : {
+        ok: false,
+        messageKey: "ServerMessages.transactions.categoryNotFound",
+        message: "Category not found",
+      }
 }
 
 export const createTransaction = async (
@@ -92,6 +108,7 @@ export const createTransaction = async (
   if (!userId) {
     return {
       success: false,
+      messageKey: "ServerMessages.errors.unauthorized",
       message: "Unauthorized: a valid session is required",
       fields: rawFields,
     }
@@ -103,16 +120,23 @@ export const createTransaction = async (
     const fieldErrors = z.treeifyError(validatedFields.error)
     return {
       success: false,
+      messageKey: "ServerMessages.transactions.invalidFormData",
       message: "Invalid form data",
       error: {
-        accountId: fieldErrors.properties?.accountId?.errors[0],
-        amount: fieldErrors.properties?.amount?.errors[0],
-        transactionType: fieldErrors.properties?.transactionType?.errors[0],
-        transactionDescription:
-          fieldErrors.properties?.transactionDescription?.errors[0],
-        transactionDate: fieldErrors.properties?.transactionDate?.errors[0],
-        transactionCurrency:
-          fieldErrors.properties?.transactionCurrency?.errors[0],
+        accountId: fieldErrors.properties?.accountId?.errors[0] as
+          | TransactionsValidationKey
+          | undefined,
+        amount: fieldErrors.properties?.amount?.errors[0] as
+          | TransactionsValidationKey
+          | undefined,
+        transactionType: fieldErrors.properties?.transactionType
+          ?.errors[0] as TransactionsValidationKey | undefined,
+        transactionDescription: fieldErrors.properties?.transactionDescription
+          ?.errors[0] as TransactionsValidationKey | undefined,
+        transactionDate: fieldErrors.properties?.transactionDate
+          ?.errors[0] as TransactionsValidationKey | undefined,
+        transactionCurrency: fieldErrors.properties?.transactionCurrency
+          ?.errors[0] as TransactionsValidationKey | undefined,
       },
       fields: rawFields,
     }
@@ -132,6 +156,10 @@ export const createTransaction = async (
   if (!accountResult.ok) {
     return {
       success: false,
+      messageKey:
+        accountResult.error.code === "not_found"
+          ? "ServerMessages.transactions.accountNotFound"
+          : "ServerMessages.errors.unexpected",
       message: accountResult.error.message,
       fields: rawFields,
     }
@@ -162,8 +190,9 @@ export const createTransaction = async (
   if (!categoryResult.ok) {
     return {
       success: false,
+      messageKey: categoryResult.messageKey,
       message: categoryResult.message,
-      error: { categoryId: categoryResult.message },
+      error: { categoryId: categoryResult.messageKey },
       fields: rawFields,
     }
   }
@@ -187,6 +216,7 @@ export const createTransaction = async (
 
     return {
       success: true,
+      messageKey: "ServerMessages.transactions.created",
       message: "Transaction created successfully",
       fields: rawFields,
     }
@@ -195,15 +225,23 @@ export const createTransaction = async (
 
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error"
-    return { success: false, message: errorMessage, fields: rawFields }
+    return {
+      success: false,
+      messageKey: "ServerMessages.errors.unexpected",
+      message: errorMessage,
+      fields: rawFields,
+    }
   }
 }
 
-export const deleteTransaction = async (id: number) => {
+export const deleteTransaction = async (
+  id: number
+): Promise<TransactionDeleteResult> => {
   const userId = await getSessionUserId()
   if (!userId) {
     return {
       success: false,
+      messageKey: "ServerMessages.errors.unauthorized",
       message: "Unauthorized: a valid session is required",
     }
   }
@@ -214,17 +252,29 @@ export const deleteTransaction = async (id: number) => {
       .where(and(eq(transactions.id, id), eq(transactions.userId, userId)))
 
     if (deleteResult.affectedRows === 0) {
-      return { success: false, message: "Transaction not found" }
+      return {
+        success: false,
+        messageKey: "ServerMessages.transactions.notFound",
+        message: "Transaction not found",
+      }
     }
 
     revalidatePath("/transactions")
 
-    return { success: true, message: "Transaction deleted" }
+    return {
+      success: true,
+      messageKey: "ServerMessages.transactions.deleted",
+      message: "Transaction deleted",
+    }
   } catch (error) {
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error"
 
-    return { success: false, message: errorMessage }
+    return {
+      success: false,
+      messageKey: "ServerMessages.errors.unexpected",
+      message: errorMessage,
+    }
   }
 }
 
@@ -249,6 +299,7 @@ export const updateTransaction = async (
   if (!transactionId || isNaN(transactionId)) {
     return {
       success: false,
+      messageKey: "ServerMessages.transactions.missingId",
       message: "Missing or invalid transaction ID",
       fields: rawFields,
     }
@@ -258,6 +309,7 @@ export const updateTransaction = async (
   if (!userId) {
     return {
       success: false,
+      messageKey: "ServerMessages.errors.unauthorized",
       message: "Unauthorized: a valid session is required",
       fields: rawFields,
     }
@@ -269,16 +321,23 @@ export const updateTransaction = async (
     const fieldErrors = z.treeifyError(validatedFields.error)
     return {
       success: false,
+      messageKey: "ServerMessages.transactions.invalidFormData",
       message: "Invalid form data",
       error: {
-        accountId: fieldErrors.properties?.accountId?.errors[0],
-        amount: fieldErrors.properties?.amount?.errors[0],
-        transactionType: fieldErrors.properties?.transactionType?.errors[0],
-        transactionDescription:
-          fieldErrors.properties?.transactionDescription?.errors[0],
-        transactionDate: fieldErrors.properties?.transactionDate?.errors[0],
-        transactionCurrency:
-          fieldErrors.properties?.transactionCurrency?.errors[0],
+        accountId: fieldErrors.properties?.accountId?.errors[0] as
+          | TransactionsValidationKey
+          | undefined,
+        amount: fieldErrors.properties?.amount?.errors[0] as
+          | TransactionsValidationKey
+          | undefined,
+        transactionType: fieldErrors.properties?.transactionType
+          ?.errors[0] as TransactionsValidationKey | undefined,
+        transactionDescription: fieldErrors.properties?.transactionDescription
+          ?.errors[0] as TransactionsValidationKey | undefined,
+        transactionDate: fieldErrors.properties?.transactionDate
+          ?.errors[0] as TransactionsValidationKey | undefined,
+        transactionCurrency: fieldErrors.properties?.transactionCurrency
+          ?.errors[0] as TransactionsValidationKey | undefined,
       },
       fields: rawFields,
     }
@@ -298,6 +357,10 @@ export const updateTransaction = async (
   if (!accountResult.ok) {
     return {
       success: false,
+      messageKey:
+        accountResult.error.code === "not_found"
+          ? "ServerMessages.transactions.accountNotFound"
+          : "ServerMessages.errors.unexpected",
       message: accountResult.error.message,
       fields: rawFields,
     }
@@ -328,8 +391,9 @@ export const updateTransaction = async (
   if (!categoryResult.ok) {
     return {
       success: false,
+      messageKey: categoryResult.messageKey,
       message: categoryResult.message,
-      error: { categoryId: categoryResult.message },
+      error: { categoryId: categoryResult.messageKey },
       fields: rawFields,
     }
   }
@@ -357,6 +421,7 @@ export const updateTransaction = async (
 
     return {
       success: true,
+      messageKey: "ServerMessages.transactions.updated",
       message: "Transaction updated successfully",
       fields: rawFields,
     }
@@ -365,7 +430,12 @@ export const updateTransaction = async (
 
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error"
-    return { success: false, message: errorMessage, fields: rawFields }
+    return {
+      success: false,
+      messageKey: "ServerMessages.errors.unexpected",
+      message: errorMessage,
+      fields: rawFields,
+    }
   }
 }
 
@@ -397,12 +467,44 @@ const buildBulkMessage = (
   return parts.join(", ")
 }
 
+/**
+ * Elige la clave del resumen según la combinación de conteos. Los textos con
+ * plurales viven en el catálogo y se resuelven en el cliente con `t()`.
+ */
+const buildBulkMessageKey = (
+  saved: number,
+  skipped: number,
+  failed: number
+): TransactionsBulkMessageKey => {
+  if (failed === 0 && skipped === 0) {
+    return "ServerMessages.transactions.bulk.savedAll"
+  }
+
+  if (saved === 0 && failed === 0) {
+    return "ServerMessages.transactions.bulk.duplicatesOnly"
+  }
+
+  if (skipped > 0 && failed === 0) {
+    return "ServerMessages.transactions.bulk.savedAndSkipped"
+  }
+
+  if (skipped === 0 && failed > 0) {
+    return "ServerMessages.transactions.bulk.savedAndFailed"
+  }
+
+  return "ServerMessages.transactions.bulk.savedSkippedAndFailed"
+}
+
 export const createBulkTransactions = async (
   prevState: BulkTransactionActionState,
   formData: FormData
 ): Promise<BulkTransactionResult | undefined> => {
-  const failure = (message: string): BulkTransactionResult => ({
+  const failure = (
+    messageKey: TransactionsBulkMessageKey,
+    message: string
+  ): BulkTransactionResult => ({
     success: false,
+    messageKey,
     message,
     saved: 0,
     skipped: 0,
@@ -413,7 +515,10 @@ export const createBulkTransactions = async (
 
   const userId = await getSessionUserId()
   if (!userId) {
-    return failure("Unauthorized: a valid session is required")
+    return failure(
+      "ServerMessages.errors.unauthorized",
+      "Unauthorized: a valid session is required"
+    )
   }
 
   const accountIdRaw = formData.get("accountId")?.toString() || ""
@@ -446,7 +551,10 @@ export const createBulkTransactions = async (
     : null
 
   if (!accountIdRaw || !/^\d+$/.test(accountIdRaw)) {
-    return failure("Invalid bank account")
+    return failure(
+      "ServerMessages.transactions.invalidAccount",
+      "Invalid bank account"
+    )
   }
 
   const accountId = Number(accountIdRaw)
@@ -454,7 +562,16 @@ export const createBulkTransactions = async (
   // Validar que la cuenta existe y pertenece al usuario
   const accountResult = await getBankAccountById({ id: accountId })
   if (!accountResult.ok) {
-    return failure(accountResult.error?.message ?? "Bank account not found")
+    return {
+      success: false,
+      messageKey: "ServerMessages.transactions.accountNotFound",
+      message: accountResult.error?.message ?? "Bank account not found",
+      saved: 0,
+      skipped: 0,
+      failed: 0,
+      rows: [],
+      savedTempIds: [],
+    }
   }
 
   // Moneda por defecto del usuario: se guarda como snapshot en cada fila,
@@ -473,7 +590,10 @@ export const createBulkTransactions = async (
   } else {
     const parsedCurrency = transactionCurrencySchema.safeParse(rawCurrency)
     if (!parsedCurrency.success) {
-      return failure("Please select a valid currency")
+      return failure(
+        "ServerMessages.transactions.invalidCurrency",
+        "Please select a valid currency"
+      )
     }
     transactionCurrency = parsedCurrency.data
   }
@@ -486,6 +606,7 @@ export const createBulkTransactions = async (
     } catch (error) {
       console.error("Error getting exchange rate:", error)
       return failure(
+        "ServerMessages.errors.unexpected",
         error instanceof Error
           ? error.message
           : "Couldn't get the exchange rate"
@@ -502,21 +623,33 @@ export const createBulkTransactions = async (
     }
     rawRows = parsed
   } catch {
-    return failure("Invalid transactions payload")
+    return failure(
+      "ServerMessages.transactions.invalidPayload",
+      "Invalid transactions payload"
+    )
   }
 
   if (rawRows.length === 0) {
-    return failure("No transactions to save")
+    return failure(
+      "ServerMessages.transactions.emptyPayload",
+      "No transactions to save"
+    )
   }
 
   // Cargar categorías del usuario (y globales) una sola vez para todo el lote.
   // Sirven tanto como whitelist de categoryId permitidos como fuente del default.
   const categoriesResult = await getCategoriesForUser(userId)
   if (!categoriesResult.ok) {
-    return failure(categoriesResult.error?.message ?? "Couldn't load categories")
+    return failure(
+      "ServerMessages.errors.unexpected",
+      categoriesResult.error?.message ?? "Couldn't load categories"
+    )
   }
   if (categoriesResult.data.length === 0) {
-    return failure("No categories available to assign")
+    return failure(
+      "ServerMessages.transactions.noCategories",
+      "No categories available to assign"
+    )
   }
 
   const allowedCategoryIds = new Set<number>(
@@ -555,7 +688,7 @@ export const createBulkTransactions = async (
         status: "failed",
         tempId: `row-${fallbackRow}`,
         row: fallbackRow,
-        error: "Invalid row data",
+        errorKey: "ServerMessages.transactions.invalidRow",
       })
       continue
     }
@@ -578,17 +711,18 @@ export const createBulkTransactions = async (
 
     if (!validated.success) {
       const fieldErrors = z.treeifyError(validated.error)
-      const messages = Object.entries(fieldErrors.properties ?? {}).flatMap(
-        ([field, value]) =>
-          (value?.errors ?? []).map((message) => `${field}: ${message}`)
-      )
+      const firstError = Object.values(fieldErrors.properties ?? {})
+        .flatMap((value) => value?.errors ?? [])
+        .at(0)
 
       rowResults.push({
         success: false,
         status: "failed",
         tempId,
         row: rowNumber,
-        error: messages[0] ?? "Invalid row data",
+        errorKey:
+          (firstError as BulkTransactionRowResult["errorKey"]) ??
+          "ServerMessages.transactions.invalidRow",
       })
       continue
     }
@@ -601,8 +735,7 @@ export const createBulkTransactions = async (
         status: "failed",
         tempId,
         row: rowNumber,
-        error:
-          "Category is required: select one or configure a default category",
+        errorKey: "ServerMessages.transactions.categoryRequired",
       })
       continue
     }
@@ -613,7 +746,7 @@ export const createBulkTransactions = async (
         status: "failed",
         tempId,
         row: rowNumber,
-        error: "Invalid category",
+        errorKey: "ServerMessages.transactions.invalidCategory",
       })
       continue
     }
@@ -639,7 +772,9 @@ export const createBulkTransactions = async (
           status: "failed",
           tempId,
           row: rowNumber,
-          error: detail ?? "Invalid duplicate snapshot",
+          errorKey:
+            (detail as BulkTransactionRowResult["errorKey"]) ??
+            "ServerMessages.transactions.invalidSnapshot",
         })
         continue
       }
@@ -682,7 +817,9 @@ export const createBulkTransactions = async (
 
     if (!existingResult.ok) {
       return failure(
-        existingResult.error?.message ?? "Couldn't check for duplicate transactions"
+        "ServerMessages.transactions.duplicateCheckFailed",
+        existingResult.error?.message ??
+          "Couldn't check for duplicate transactions"
       )
     }
 
@@ -858,6 +995,8 @@ export const createBulkTransactions = async (
 
   return {
     success: failed === 0,
+    messageKey: buildBulkMessageKey(saved, skipped, failed),
+    messageParams: { saved, skipped, failed },
     message: buildBulkMessage(saved, skipped, failed),
     saved,
     skipped,
@@ -925,6 +1064,7 @@ export const previewTransactionDuplicates = async (payload: {
   if (!userId) {
     return {
       success: false,
+      messageKey: "ServerMessages.errors.unauthorized",
       message: "Unauthorized: a valid session is required",
       duplicates: {},
       exactCount: 0,
@@ -936,6 +1076,7 @@ export const previewTransactionDuplicates = async (payload: {
   if (!Number.isInteger(accountId) || accountId <= 0) {
     return {
       success: false,
+      messageKey: "ServerMessages.transactions.invalidAccount",
       message: "Invalid bank account",
       duplicates: {},
       exactCount: 0,
@@ -947,6 +1088,7 @@ export const previewTransactionDuplicates = async (payload: {
   if (!accountResult.ok) {
     return {
       success: false,
+      messageKey: "ServerMessages.transactions.accountNotFound",
       message: accountResult.error?.message ?? "Bank account not found",
       duplicates: {},
       exactCount: 0,
@@ -958,6 +1100,7 @@ export const previewTransactionDuplicates = async (payload: {
   if (!parsedCurrency.success) {
     return {
       success: false,
+      messageKey: "ServerMessages.transactions.invalidCurrency",
       message: "Please select a valid currency",
       duplicates: {},
       exactCount: 0,
@@ -1100,19 +1243,26 @@ export const previewTransactionDuplicates = async (payload: {
 export const undoImportBatch = async (
   batchId: number
 ): Promise<ImportBatchActionState> => {
-  const failure = (message: string): ImportBatchActionState => ({
+  const failure = (
+    messageKey: TransactionsBulkMessageKey,
+    message: string
+  ): ImportBatchActionState => ({
     success: false,
+    messageKey,
     message,
     deleted: 0,
   })
 
   const userId = await getSessionUserId()
   if (!userId) {
-    return failure("Unauthorized: a valid session is required")
+    return failure(
+      "ServerMessages.errors.unauthorized",
+      "Unauthorized: a valid session is required"
+    )
   }
 
   if (!Number.isInteger(batchId) || batchId <= 0) {
-    return failure("Invalid import")
+    return failure("ServerMessages.transactions.invalidImport", "Invalid import")
   }
 
   try {
@@ -1132,11 +1282,14 @@ export const undoImportBatch = async (
       .limit(1)
 
     if (!batch) {
-      return failure("Import not found")
+      return failure("ServerMessages.transactions.importNotFound", "Import not found")
     }
 
     if (batch.undoneAt !== null) {
-      return failure("This import was already undone")
+      return failure(
+        "ServerMessages.transactions.importAlreadyUndone",
+        "This import was already undone"
+      )
     }
 
     const deleted = await db.transaction(async (tx) => {
@@ -1163,6 +1316,8 @@ export const undoImportBatch = async (
 
     return {
       success: true,
+      messageKey: "ServerMessages.transactions.importUndone",
+      messageParams: { deleted },
       message: `${deleted} transaction${
         deleted === 1 ? " was" : "s were"
       } removed`,
@@ -1171,7 +1326,10 @@ export const undoImportBatch = async (
   } catch (error) {
     console.error("Error undoing the import batch:", error)
 
-    return failure("Couldn't undo the import")
+    return failure(
+      "ServerMessages.transactions.importUndoFailed",
+      "Couldn't undo the import"
+    )
   }
 }
 

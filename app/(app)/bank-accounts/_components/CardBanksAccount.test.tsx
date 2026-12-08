@@ -2,6 +2,9 @@ import { render, cleanup, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { deleteBankAccount } from "@/server/bank-accounts/actions"
 import type { BankAccounts } from "@/types/bank-accounts.types"
 import BankAccountsCard from "./CardBanksAccount"
@@ -39,6 +42,18 @@ const bankAccounts: BankAccounts[] = [
   },
 ]
 
+function renderCard(
+  data: BankAccounts[],
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <BankAccountsCard data={data} />
+    </NextIntlClientProvider>
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -46,7 +61,7 @@ afterEach(() => {
 
 describe("BankAccountsCard (UI-14)", () => {
   it("shows the empty state when there are no accounts", () => {
-    render(<BankAccountsCard data={[]} />)
+    renderCard([])
 
     expect(
       screen.getByText(/there are no bank accounts registered yet/i)
@@ -54,7 +69,7 @@ describe("BankAccountsCard (UI-14)", () => {
   })
 
   it("renders the account summary", () => {
-    render(<BankAccountsCard data={bankAccounts} />)
+    renderCard(bankAccounts)
 
     expect(screen.getByText("Savings")).toBeInTheDocument()
     expect(screen.getByText("123456789")).toBeInTheDocument()
@@ -62,7 +77,7 @@ describe("BankAccountsCard (UI-14)", () => {
 
   it("expands to show the account details", async () => {
     const user = userEvent.setup()
-    render(<BankAccountsCard data={bankAccounts} />)
+    renderCard(bankAccounts)
 
     await user.click(screen.getByRole("button", { name: /savings/i }))
 
@@ -74,7 +89,7 @@ describe("BankAccountsCard (UI-14)", () => {
 
   it("navigates to the edit page", async () => {
     const user = userEvent.setup()
-    render(<BankAccountsCard data={bankAccounts} />)
+    renderCard(bankAccounts)
 
     await user.click(screen.getByRole("button", { name: /savings/i }))
     await user.click(await screen.findByRole("button", { name: /edit/i }))
@@ -84,10 +99,11 @@ describe("BankAccountsCard (UI-14)", () => {
 
   it("deletes the account", async () => {
     const user = userEvent.setup()
-    render(<BankAccountsCard data={bankAccounts} />)
+    renderCard(bankAccounts)
 
     mockDeleteBankAccount.mockResolvedValueOnce({
       success: true,
+      messageKey: "ServerMessages.bankAccounts.deleted",
       message: "Bank account deleted",
     })
 
@@ -99,5 +115,16 @@ describe("BankAccountsCard (UI-14)", () => {
     await waitFor(() =>
       expect(mockToastSuccess).toHaveBeenCalledWith("Bank account deleted")
     )
+  })
+
+  it("renders the card in Spanish", async () => {
+    const user = userEvent.setup()
+    renderCard(bankAccounts, es as typeof en, "es")
+
+    await user.click(screen.getByRole("button", { name: /savings/i }))
+
+    expect(await screen.findByText("Banco:")).toBeInTheDocument()
+    expect(screen.getByText("Tipo de cuenta:")).toBeInTheDocument()
+    expect(screen.getByText("ahorros")).toBeInTheDocument()
   })
 })

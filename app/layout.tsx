@@ -1,6 +1,8 @@
 import "./globals.css"
 import { Geist, Geist_Mono, /* Inter */ } from "next/font/google"
 import type { Metadata } from "next"
+import { getLocale, getTranslations } from "next-intl/server"
+import { NextIntlClientProvider } from "next-intl"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ToastProvider } from "./toast-provider"
 import { cn } from "@/lib/utils"
@@ -13,30 +15,34 @@ const fontSans = Geist({
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" })
 
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://finance-tracking-visualizator.vercel.app"),
-  title: "Personal Finance Tracker",
-  description:
-    "Track income and expenses and see spending trends in an interactive dashboard. Built with Next.js, TypeScript and MySQL.",
-  openGraph: {
-    title: "Personal Finance Tracker",
-    description:
-      "Track income and expenses and see spending trends in an interactive dashboard.",
-    /*  url: "/", */
-    type: "website",
-    images: [{ url: "/og-dashboard.png", width: 1200, height: 630 }],
-  },
-  twitter: { card: "summary_large_image" },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Metadata")
+
+  return {
+    metadataBase: new URL("https://finance-tracking-visualizator.vercel.app"),
+    title: t("title"),
+    description: t("description"),
+    openGraph: {
+      title: t("openGraphTitle"),
+      description: t("openGraphDescription"),
+      /*  url: "/", */
+      type: "website",
+      images: [{ url: "/og-dashboard.png", width: 1200, height: 630 }],
+    },
+    twitter: { card: "summary_large_image" },
+  }
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const locale = await getLocale()
+
   return (
     <html
-      lang="en"
+      lang={locale}
       suppressHydrationWarning
       className={cn(
         "antialiased",
@@ -47,8 +53,10 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
-          {children}
-          <ToastProvider />
+          <NextIntlClientProvider>
+            {children}
+            <ToastProvider />
+          </NextIntlClientProvider>
         </ThemeProvider>
       </body>
     </html>

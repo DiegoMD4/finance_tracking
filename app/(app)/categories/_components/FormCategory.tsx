@@ -25,8 +25,9 @@ import { createCategory, updateCategory } from "@/server/categories/actions"
 import { Category, CategoriesActionState } from "@/types/categories.types"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useActionState, useEffect, useState } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
+import { useTranslations } from "next-intl"
 
 interface FormCategoryProps {
   category?: Category
@@ -39,6 +40,9 @@ export default function FormCategory({
   category,
   formType = "NEW",
 }: FormCategoryProps) {
+  const t = useTranslations("Categories.form")
+  const tIcons = useTranslations("CategoryIcons")
+  const tRoot = useTranslations()
   const router = useRouter()
 
   const [color, setColor] = useState<string>(
@@ -58,17 +62,24 @@ export default function FormCategory({
 
   const [state, formAction, isPending] = useActionState(formDispatcher, null)
 
+  // Evita repetir el toast si un refresh cambia la identidad del traductor.
+  const lastHandledState = useRef<typeof state>(null)
+
   useEffect(() => {
-    if (!state) return
+    if (!state || state === lastHandledState.current) return
+
+    lastHandledState.current = state
+
+    const message = state.messageKey ? tRoot(state.messageKey) : state.message
 
     if (state.success) {
-      toast.success(state.message)
+      toast.success(message)
       router.push("/categories")
       return
     }
 
-    toast.error(state.message)
-  }, [state, router])
+    toast.error(message)
+  }, [state, router, tRoot])
 
   const handleColorChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setColor(event.target.value)
@@ -86,27 +97,27 @@ export default function FormCategory({
       <FieldGroup>
         <FieldSet>
           <FieldLegend>
-            {formType === "EDIT" ? "Edit Category" : "New Category"}
+            {formType === "EDIT" ? t("editTitle") : t("newTitle")}
           </FieldLegend>
-          <FieldDescription>
-            Categories help you group and analyze your income and expenses.
-          </FieldDescription>
+          <FieldDescription>{t("description")}</FieldDescription>
 
           <FieldGroup className="grid grid-cols-1 md:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="checkout-name">Name</FieldLabel>
+              <FieldLabel htmlFor="checkout-name">{t("name")}</FieldLabel>
               <Input
                 id="checkout-name"
                 name="name"
-                placeholder="e.g. Groceries"
+                placeholder={t("namePlaceholder")}
                 defaultValue={category?.name ?? state?.fields?.name}
                 aria-invalid={!!state?.error?.name}
               />
-              <FieldError>{state?.error?.name}</FieldError>
+              <FieldError>
+                {state?.error?.name ? tRoot(state.error.name) : null}
+              </FieldError>
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="checkout-icon">Icon</FieldLabel>
+              <FieldLabel htmlFor="checkout-icon">{t("icon")}</FieldLabel>
               <Select
                 name="icon"
                 defaultValue={
@@ -117,28 +128,30 @@ export default function FormCategory({
                   id="checkout-icon"
                   aria-invalid={!!state?.error?.icon}
                 >
-                  <SelectValue placeholder="Select an icon" />
+                  <SelectValue placeholder={t("iconPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent position="popper">
                   <SelectGroup>
                     {CATEGORY_ICONS.map((option) => (
                       <SelectItem key={option.key} value={option.key}>
                         <option.icon className="size-4" />
-                        {option.label}
+                        {tIcons(option.key)}
                       </SelectItem>
                     ))}
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              <FieldError>{state?.error?.icon}</FieldError>
+              <FieldError>
+                {state?.error?.icon ? tRoot(state.error.icon) : null}
+              </FieldError>
             </Field>
 
             <Field className="md:col-span-2">
-              <FieldLabel htmlFor="checkout-color">Color</FieldLabel>
+              <FieldLabel htmlFor="checkout-color">{t("color")}</FieldLabel>
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  aria-label="Pick a color"
+                  aria-label={t("colorPickerLabel")}
                   value={color}
                   onChange={handleColorChange}
                   className="h-8 w-10 shrink-0 cursor-pointer rounded-none border border-input bg-transparent p-0.5"
@@ -153,9 +166,11 @@ export default function FormCategory({
                 />
               </div>
               <FieldDescription>
-                Hex color code, e.g. {DEFAULT_COLOR}
+                {t("colorHint", { color: DEFAULT_COLOR })}
               </FieldDescription>
-              <FieldError>{state?.error?.color}</FieldError>
+              <FieldError>
+                {state?.error?.color ? tRoot(state.error.color) : null}
+              </FieldError>
             </Field>
           </FieldGroup>
         </FieldSet>
@@ -163,7 +178,7 @@ export default function FormCategory({
         <FieldSeparator />
         <Field orientation="horizontal">
           <Button type="submit" className="cursor-pointer" disabled={isPending}>
-            {isPending ? "Submitting" : "Submit"}
+            {isPending ? t("submitting") : t("submit")}
           </Button>
 
           <Button
@@ -174,7 +189,7 @@ export default function FormCategory({
             disabled={isPending}
           >
             <Link href="/categories" className="cursor-pointer">
-              Cancel
+              {t("cancel")}
             </Link>
           </Button>
         </Field>

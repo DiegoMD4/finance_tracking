@@ -1,6 +1,9 @@
 import { render, cleanup, fireEvent, waitFor, within } from "@testing-library/react"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { createTransaction } from "@/server/transactions/actions"
 import FormTransaction from "./FormTransaction"
 import type { BankAccounts } from "@/types/bank-accounts.types"
@@ -32,8 +35,20 @@ const categories: Category[] = [
   { categoryId: 2, name: "Salary", icon: "dollar-sign", color: "#10b981", userId: 1 } as Category,
 ]
 
-function renderForm(props?: Partial<React.ComponentProps<typeof FormTransaction>>) {
-  return render(<FormTransaction bankAccounts={bankAccounts} categories={categories} {...props} />)
+function renderForm(
+  props?: Partial<React.ComponentProps<typeof FormTransaction>>,
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <FormTransaction
+        bankAccounts={bankAccounts}
+        categories={categories}
+        {...props}
+      />
+    </NextIntlClientProvider>
+  )
 }
 
 afterEach(() => {
@@ -69,7 +84,8 @@ describe("FormTransaction (UI-03)", () => {
 
     mockCreateTransaction.mockResolvedValueOnce({
       success: true,
-      message: "Transaction created",
+      messageKey: "ServerMessages.transactions.created",
+      message: "Transaction created successfully",
       fields: {
         accountId: "1",
         amount: "50",
@@ -85,7 +101,7 @@ describe("FormTransaction (UI-03)", () => {
     fireEvent.submit(form)
 
     await waitFor(() => expect(mockCreateTransaction).toHaveBeenCalled())
-    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith("Transaction created"))
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith("Transaction created successfully"))
     expect(mockPush).toHaveBeenCalledWith("/transactions")
   })
 
@@ -94,7 +110,9 @@ describe("FormTransaction (UI-03)", () => {
 
     mockCreateTransaction.mockResolvedValueOnce({
       success: false,
-      error: { amount: "Amount is required" },
+      messageKey: "ServerMessages.transactions.invalidFormData",
+      message: "Invalid form data",
+      error: { amount: "Validation.transactions.amountRequired" },
       fields: { amount: "", transactionDescription: "", transactionType: "", categoryId: "", transactionDate: "", transactionCurrency: "", accountId: "" },
     } as Awaited<ReturnType<typeof createTransaction>>)
 
@@ -103,7 +121,15 @@ describe("FormTransaction (UI-03)", () => {
 
     await waitFor(() => expect(mockCreateTransaction).toHaveBeenCalled())
     await waitFor(() => {
-      expect(within(document.body).getByText(/amount is required/i)).toBeInTheDocument()
+      expect(within(document.body).getByText("Amount is required")).toBeInTheDocument()
     })
+  })
+
+  it("renders the form in Spanish", () => {
+    renderForm(undefined, es, "es")
+
+    expect(within(document.body).getByText("Nueva transacción")).toBeInTheDocument()
+    expect(within(document.body).getByText("Cuenta bancaria")).toBeInTheDocument()
+    expect(within(document.body).getByRole("button", { name: /enviar/i })).toBeInTheDocument()
   })
 })

@@ -1,13 +1,10 @@
 "use client"
 
-import { TrendingUp } from "lucide-react"
 import { Pie, PieChart } from "recharts"
 
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -20,6 +17,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { formatCurrency, type Currency } from "@/lib/utils"
+import { useLocale, useTranslations } from "next-intl"
 
 export const description = "A simple pie chart"
 
@@ -29,9 +27,12 @@ interface ChartPieSimpleProps {
 }
 
 export function ChartPieSimple({ data, currency }: ChartPieSimpleProps) {
+  const t = useTranslations("Dashboard.fundsDistribution")
+  const locale = useLocale()
+
   const chartConfig = {
     value: {
-      label: "Balance",
+      label: t("balance"),
     },
     ...data.reduce((acc, account, index) => {
       const key = account.name.toLowerCase().replace(/\s+/g, "-")
@@ -57,7 +58,7 @@ export function ChartPieSimple({ data, currency }: ChartPieSimpleProps) {
   return (
     <Card className="flex flex-col">
       <CardHeader className="items-center pb-0">
-        <CardTitle>Funds distribution by account</CardTitle>
+        <CardTitle>{t("title")}</CardTitle>
         {/* <CardDescription></CardDescription> */}
       </CardHeader>
       <CardContent className="flex-1 pb-0">
@@ -72,7 +73,7 @@ export function ChartPieSimple({ data, currency }: ChartPieSimpleProps) {
                 <ChartTooltipContent
                   hideLabel
                   formatter={(value, name) =>
-                    `${name} - ${formatCurrency(value as number, currency)}`
+                    `${name} - ${formatCurrency(value as number, currency, locale)}`
                   }
                 />
               }

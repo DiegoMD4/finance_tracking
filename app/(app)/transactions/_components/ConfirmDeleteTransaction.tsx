@@ -3,6 +3,7 @@
 import { AlertDialogDestructive } from "@/components/ui/alert-dialog-destructive"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 
 import { deleteTransaction } from "@/server/transactions/actions"
 
@@ -19,23 +20,28 @@ export default function ConfirmDeleteTransaction({
   open,
   onOpenChange,
 }: ConfirmDeleteTransactionProps) {
+  const t = useTranslations("Transactions.delete")
+  const tRoot = useTranslations()
   const router = useRouter()
 
-  const itemName = transactionDescription ?? "transaction"
+  const itemName = transactionDescription ?? t("defaultName")
 
   const handleDelete = async () => {
     try {
       const response = await deleteTransaction(transactionId)
+      const message = response.messageKey
+        ? tRoot(response.messageKey)
+        : response.message
 
       if (response.success) {
-        toast.success("Transaction deleted")
+        toast.success(message)
         router.push("/transactions")
       } else {
-        toast.error(response.message || "Unknown error")
+        toast.error(message || tRoot("ServerMessages.errors.unexpected"))
       }
     } catch (error) {
       console.error(error)
-      toast.error("An error occurred while deleting transaction")
+      toast.error(t("error"))
     }
   }
 
@@ -43,10 +49,10 @@ export default function ConfirmDeleteTransaction({
     <AlertDialogDestructive
       open={open}
       onOpenChange={onOpenChange}
-      title={`Delete ${itemName}?`}
-      description="This will permanently delete this transaction. This can't be undone."
-      cancelLabel="Cancel"
-      actionLabel="Delete"
+      title={t("title", { name: itemName })}
+      description={t("description")}
+      cancelLabel={t("cancel")}
+      actionLabel={t("delete")}
       onAction={handleDelete}
     />
   )

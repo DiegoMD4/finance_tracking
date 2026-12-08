@@ -2,6 +2,9 @@ import { render, cleanup, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import es from "@/messages/es.json"
 import { deleteTransaction } from "@/server/transactions/actions"
 import type { TransactionListItem } from "@/types/transactions.types"
 import { TransactionsTable } from "./TransactionsTable"
@@ -46,6 +49,18 @@ const transactions: TransactionListItem[] = [
   },
 ]
 
+function renderTable(
+  data: TransactionListItem[],
+  messages: typeof en = en,
+  locale: "en" | "es" = "en"
+) {
+  return render(
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <TransactionsTable data={data} />
+    </NextIntlClientProvider>
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -53,32 +68,28 @@ afterEach(() => {
 
 describe("TransactionsTable (UI-12)", () => {
   it("renders the transaction rows", () => {
-    render(<TransactionsTable data={transactions} />)
+    renderTable(transactions)
 
     expect(screen.getByText("Supermarket purchase")).toBeInTheDocument()
     expect(screen.getByText("Groceries")).toBeInTheDocument()
     expect(screen.getByText("Savings")).toBeInTheDocument()
     expect(screen.getByText("Banco Atlántida")).toBeInTheDocument()
-    expect(screen.getByText("expense")).toBeInTheDocument()
+    expect(screen.getByText("Expense")).toBeInTheDocument()
     expect(screen.getByText("L. 25.50")).toBeInTheDocument()
-    expect(screen.getByText("2025-10-01")).toBeInTheDocument()
+    expect(screen.getByText("Oct 1, 2025")).toBeInTheDocument()
   })
 
   it("falls back to placeholders when optional values are missing", () => {
     const [transaction] = transactions
-    render(
-      <TransactionsTable
-        data={[
-          {
-            ...transaction,
-            transactionDescription: null,
-            categoryName: null,
-            accountName: null,
-            bankName: null,
-          },
-        ]}
-      />
-    )
+    renderTable([
+      {
+        ...transaction,
+        transactionDescription: null,
+        categoryName: null,
+        accountName: null,
+        bankName: null,
+      },
+    ])
 
     expect(screen.getByText("Unnamed account")).toBeInTheDocument()
     expect(screen.getByText("Unknown bank")).toBeInTheDocument()
@@ -86,7 +97,7 @@ describe("TransactionsTable (UI-12)", () => {
   })
 
   it("shows the empty state when there are no transactions", () => {
-    render(<TransactionsTable data={[]} />)
+    renderTable([])
 
     expect(
       screen.getByText(/there are no transactions registered for this user/i)
@@ -95,7 +106,7 @@ describe("TransactionsTable (UI-12)", () => {
 
   it("navigates to the transaction detail from the actions menu", async () => {
     const user = userEvent.setup()
-    render(<TransactionsTable data={transactions} />)
+    renderTable(transactions)
 
     await user.click(screen.getByRole("button", { name: /open menu/i }))
     await user.click(
@@ -109,10 +120,11 @@ describe("TransactionsTable (UI-12)", () => {
 
   it("deletes the transaction from the actions menu", async () => {
     const user = userEvent.setup()
-    render(<TransactionsTable data={transactions} />)
+    renderTable(transactions)
 
     mockDeleteTransaction.mockResolvedValueOnce({
       success: true,
+      messageKey: "ServerMessages.transactions.deleted",
       message: "Transaction deleted",
     })
 
@@ -124,5 +136,15 @@ describe("TransactionsTable (UI-12)", () => {
     await waitFor(() =>
       expect(mockToastSuccess).toHaveBeenCalledWith("Transaction deleted")
     )
+  })
+
+  it("renders the table headers in Spanish", () => {
+    renderTable(transactions, es, "es")
+
+    expect(screen.getByText("Descripción")).toBeInTheDocument()
+    expect(screen.getByText("Gasto")).toBeInTheDocument()
+    expect(screen.getByText("Monto")).toBeInTheDocument()
+    expect(screen.getByText("L. 25,50")).toBeInTheDocument()
+    expect(screen.getByText("1 oct 2025")).toBeInTheDocument()
   })
 })

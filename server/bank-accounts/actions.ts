@@ -5,6 +5,8 @@ import { db } from "@/db"
 import { bankAccounts } from "@/db/schema/schema"
 import {
   BankAccountActionState,
+  BankAccountDeleteResult,
+  BankAccountsValidationKey,
   CreateBankAccount,
   UpdateBankAccount,
 } from "@/types/bank-accounts.types"
@@ -31,6 +33,7 @@ export const createBankAccount = async (
   if (!userId) {
     return {
       success: false,
+      messageKey: "ServerMessages.errors.unauthorized",
       message: "Unauthorized: a valid session is required",
       fields: rawFields,
     }
@@ -42,15 +45,26 @@ export const createBankAccount = async (
     const fieldErrors = z.treeifyError(validatedFields.error)
     return {
       success: false,
+      messageKey: "ServerMessages.bankAccounts.invalidFormData",
       message: "Invalid form data",
       error: {
-        accountNumber: fieldErrors.properties?.accountNumber?.errors[0],
-        bankName: fieldErrors.properties?.bankName?.errors[0],
-        bankAccountType: fieldErrors.properties?.bankAccountType?.errors[0],
-        accountCurrency: fieldErrors.properties?.accountCurrency?.errors[0],
-        accountEmail: fieldErrors.properties?.accountEmail?.errors[0],
-        openingBalance: fieldErrors.properties?.openingBalance?.errors[0],
-        accountName: fieldErrors.properties?.accountName?.errors[0],
+        accountNumber: fieldErrors.properties?.accountNumber
+          ?.errors[0] as BankAccountsValidationKey | undefined,
+        bankName: fieldErrors.properties?.bankName?.errors[0] as
+          | BankAccountsValidationKey
+          | undefined,
+        bankAccountType: fieldErrors.properties?.bankAccountType
+          ?.errors[0] as BankAccountsValidationKey | undefined,
+        accountCurrency: fieldErrors.properties?.accountCurrency
+          ?.errors[0] as BankAccountsValidationKey | undefined,
+        accountEmail: fieldErrors.properties?.accountEmail?.errors[0] as
+          | BankAccountsValidationKey
+          | undefined,
+        openingBalance: fieldErrors.properties?.openingBalance
+          ?.errors[0] as BankAccountsValidationKey | undefined,
+        accountName: fieldErrors.properties?.accountName?.errors[0] as
+          | BankAccountsValidationKey
+          | undefined,
       },
       fields: rawFields,
     }
@@ -73,6 +87,7 @@ export const createBankAccount = async (
   if (integrityCheck.isDuplicate) {
     return {
       success: false,
+      messageKey: "ServerMessages.bankAccounts.validationError",
       message: "Validation error",
       error: integrityCheck.errors,
       fields: rawFields,
@@ -94,6 +109,7 @@ export const createBankAccount = async (
     revalidatePath("/bank-accounts")
     return {
       success: true,
+      messageKey: "ServerMessages.bankAccounts.created",
       message: "New bank account added successfully",
       fields: rawFields,
     }
@@ -102,14 +118,25 @@ export const createBankAccount = async (
 
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error"
-    return { success: false, message: errorMessage, fields: rawFields }
+    return {
+      success: false,
+      messageKey: "ServerMessages.errors.unexpected",
+      message: errorMessage,
+      fields: rawFields,
+    }
   }
 }
 
-export const deleteBankAccount = async (id: number) => {
+export const deleteBankAccount = async (
+  id: number
+): Promise<BankAccountDeleteResult> => {
   const userId = await getSessionUserId()
   if (!userId) {
-    return { success: false, message: "Unauthorized: a valid session is required" }
+    return {
+      success: false,
+      messageKey: "ServerMessages.errors.unauthorized",
+      message: "Unauthorized: a valid session is required",
+    }
   }
 
   try {
@@ -119,16 +146,28 @@ export const deleteBankAccount = async (id: number) => {
       .where(and(eq(bankAccounts.id, id), eq(bankAccounts.userId, userId)))
 
     if (result.affectedRows === 0) {
-      return { success: false, message: "Bank account not found" }
+      return {
+        success: false,
+        messageKey: "ServerMessages.bankAccounts.notFound",
+        message: "Bank account not found",
+      }
     }
 
     revalidatePath("/bank-accounts")
-    return { success: true, message: "Bank account deleted" }
+    return {
+      success: true,
+      messageKey: "ServerMessages.bankAccounts.deleted",
+      message: "Bank account deleted",
+    }
   } catch (error) {
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error"
 
-    return { success: false, message: errorMessage }
+    return {
+      success: false,
+      messageKey: "ServerMessages.errors.unexpected",
+      message: errorMessage,
+    }
   }
 }
 
@@ -150,6 +189,7 @@ export const updateBankAccount = async (
   if (!bankAccountId || isNaN(bankAccountId)) {
     return {
       success: false,
+      messageKey: "ServerMessages.bankAccounts.missingId",
       message: "Missing or invalid Bank Account ID",
       fields: rawFields,
     }
@@ -159,6 +199,7 @@ export const updateBankAccount = async (
   if (!userId) {
     return {
       success: false,
+      messageKey: "ServerMessages.errors.unauthorized",
       message: "Unauthorized: a valid session is required",
       fields: rawFields,
     }
@@ -170,15 +211,26 @@ export const updateBankAccount = async (
     const fieldErrors = z.treeifyError(validatedFields.error)
     return {
       success: false,
+      messageKey: "ServerMessages.bankAccounts.invalidFormData",
       message: "Invalid form data",
       error: {
-        accountNumber: fieldErrors.properties?.accountNumber?.errors[0],
-        bankName: fieldErrors.properties?.bankName?.errors[0],
-        bankAccountType: fieldErrors.properties?.bankAccountType?.errors[0],
-        accountCurrency: fieldErrors.properties?.accountCurrency?.errors[0],
-        accountEmail: fieldErrors.properties?.accountEmail?.errors[0],
-        openingBalance: fieldErrors.properties?.openingBalance?.errors[0],
-        accountName: fieldErrors.properties?.accountName?.errors[0],
+        accountNumber: fieldErrors.properties?.accountNumber
+          ?.errors[0] as BankAccountsValidationKey | undefined,
+        bankName: fieldErrors.properties?.bankName?.errors[0] as
+          | BankAccountsValidationKey
+          | undefined,
+        bankAccountType: fieldErrors.properties?.bankAccountType
+          ?.errors[0] as BankAccountsValidationKey | undefined,
+        accountCurrency: fieldErrors.properties?.accountCurrency
+          ?.errors[0] as BankAccountsValidationKey | undefined,
+        accountEmail: fieldErrors.properties?.accountEmail?.errors[0] as
+          | BankAccountsValidationKey
+          | undefined,
+        openingBalance: fieldErrors.properties?.openingBalance
+          ?.errors[0] as BankAccountsValidationKey | undefined,
+        accountName: fieldErrors.properties?.accountName?.errors[0] as
+          | BankAccountsValidationKey
+          | undefined,
       },
       fields: rawFields,
     }
@@ -203,6 +255,7 @@ export const updateBankAccount = async (
   if (integrityCheck.isDuplicate) {
     return {
       success: false,
+      messageKey: "ServerMessages.bankAccounts.validationError",
       message: "Validation error",
       error: integrityCheck.errors,
       fields: rawFields,
@@ -228,6 +281,7 @@ export const updateBankAccount = async (
     if (updateResult.affectedRows === 0) {
       return {
         success: false,
+        messageKey: "ServerMessages.bankAccounts.notFound",
         message: "Bank account not found",
         fields: rawFields,
       }
@@ -237,6 +291,7 @@ export const updateBankAccount = async (
 
     return {
       success: true,
+      messageKey: "ServerMessages.bankAccounts.updated",
       message: "Bank account updated successfully",
       fields: rawFields,
     }
@@ -245,7 +300,12 @@ export const updateBankAccount = async (
 
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error"
-    return { success: false, message: errorMessage, fields: rawFields }
+    return {
+      success: false,
+      messageKey: "ServerMessages.errors.unexpected",
+      message: errorMessage,
+      fields: rawFields,
+    }
   }
 }
 
@@ -281,14 +341,14 @@ export async function checkDuplicateAccount({
     .then((res) => res[0])
 
   if (existingAccount) {
-    const errors: Record<string, string> = {}
+    const errors: Partial<Record<"accountNumber" | "accountName", BankAccountsValidationKey>> = {}
 
     if (existingAccount.accountNumber === accountNumber) {
-      errors.accountNumber = "This account number is already registered"
+      errors.accountNumber =
+        "Validation.bankAccounts.accountNumberDuplicate"
     }
     if (existingAccount.accountName === accountName) {
-      errors.accountName =
-        "You already have an account registered with this account name"
+      errors.accountName = "Validation.bankAccounts.accountNameDuplicate"
     }
 
     return { isDuplicate: true, errors }

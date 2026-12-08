@@ -20,10 +20,11 @@ import {
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
 
-import { useActionState, useEffect } from "react"
+import { useActionState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { toast } from "sonner"
+import { useTranslations } from "next-intl"
 
 import { createUser } from "@/server/users/actions"
 
@@ -32,72 +33,88 @@ export function SignupForm({
   ...props
 }: React.ComponentProps<"div">) {
   const router = useRouter()
+  const t = useTranslations("Auth.signup")
+  const tTerms = useTranslations("Auth.terms")
+  const tRoot = useTranslations()
   const [state, formAction, isPending] = useActionState(createUser, null)
 
+  // Evita repetir el toast si un re-render cambia la identidad del traductor.
+  const lastHandledState = useRef<typeof state>(null)
+
   useEffect(() => {
-    if (!state) return
+    if (!state || state === lastHandledState.current) return
+
+    lastHandledState.current = state
+
+    const message = state.messageKey ? tRoot(state.messageKey) : state.message
 
     if (state.success) {
-      toast.success(state.message)
+      toast.success(message)
       router.push("/")
     } else {
-      toast.error(state.message)
+      toast.error(message)
     }
-  }, [state, router])
+  }, [state, router, tRoot])
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">Create your account</CardTitle>
-          <CardDescription>
-            Enter your details below to create your account
-          </CardDescription>
+          <CardTitle className="text-xl">{t("title")}</CardTitle>
+          <CardDescription>{t("description")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form action={formAction}>
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="name">Full Name</FieldLabel>
+                <FieldLabel htmlFor="name">{t("name")}</FieldLabel>
                 <Input
                   id="name"
                   name="name"
                   type="text"
-                  placeholder="John Doe"
+                  placeholder={t("namePlaceholder")}
                   autoComplete="name"
                   defaultValue={state?.fields?.name}
                   aria-invalid={!!state?.error?.name}
                 />
-                <FieldError>{state?.error?.name}</FieldError>
+                <FieldError>
+                  {state?.error?.name ? tRoot(state.error.name) : null}
+                </FieldError>
               </Field>
               <Field>
-                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <FieldLabel htmlFor="email">{t("email")}</FieldLabel>
                 <Input
                   id="email"
                   name="email"
                   type="email"
-                  placeholder="m@example.com"
+                  placeholder={t("emailPlaceholder")}
                   autoComplete="email"
                   defaultValue={state?.fields?.email}
                   aria-invalid={!!state?.error?.email}
                 />
-                <FieldError>{state?.error?.email}</FieldError>
+                <FieldError>
+                  {state?.error?.email ? tRoot(state.error.email) : null}
+                </FieldError>
               </Field>
               <Field>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <Field>
-                    <FieldLabel htmlFor="password">Password</FieldLabel>
+                    <FieldLabel htmlFor="password">{t("password")}</FieldLabel>
                     <PasswordInput
                       id="password"
                       name="password"
                       autoComplete="new-password"
                       aria-invalid={!!state?.error?.password}
                     />
-                    <FieldError>{state?.error?.password}</FieldError>
+                    <FieldError>
+                      {state?.error?.password
+                        ? tRoot(state.error.password)
+                        : null}
+                    </FieldError>
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="confirmPassword">
-                      Confirm Password
+                      {t("confirmPassword")}
                     </FieldLabel>
                     <PasswordInput
                       id="confirmPassword"
@@ -105,12 +122,14 @@ export function SignupForm({
                       autoComplete="new-password"
                       aria-invalid={!!state?.error?.confirmPassword}
                     />
-                    <FieldError>{state?.error?.confirmPassword}</FieldError>
+                    <FieldError>
+                      {state?.error?.confirmPassword
+                        ? tRoot(state.error.confirmPassword)
+                        : null}
+                    </FieldError>
                   </Field>
                 </div>
-                <FieldDescription>
-                  Must be at least 8 characters long.
-                </FieldDescription>
+                <FieldDescription>{t("passwordHint")}</FieldDescription>
               </Field>
               <Field>
                 <Button
@@ -118,11 +137,11 @@ export function SignupForm({
                   className="cursor-pointer"
                   disabled={isPending}
                 >
-                  {isPending ? "Creating account..." : "Create Account"}
+                  {isPending ? t("submitting") : t("submit")}
                 </Button>
 
                 <FieldDescription className="text-center">
-                  Already have an account? <Link href="/">Sign in</Link>
+                  {t("haveAccount")} <Link href="/">{t("signin")}</Link>
                 </FieldDescription>
               </Field>
             </FieldGroup>
@@ -130,8 +149,8 @@ export function SignupForm({
         </CardContent>
       </Card>
       <FieldDescription className="px-6 text-center">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
+        {tTerms("prefix")} <a href="#">{tTerms("termsOfService")}</a>{" "}
+        {tTerms("and")} <a href="#">{tTerms("privacyPolicy")}</a>.
       </FieldDescription>
     </div>
   )

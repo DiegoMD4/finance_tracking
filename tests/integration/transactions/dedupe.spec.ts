@@ -203,7 +203,10 @@ describe("createBulkTransactions: deduplicación", () => {
     expect(second?.saved).toBe(0)
     expect(second?.skipped).toBe(2)
     expect(second?.failed).toBe(0)
-    expect(second?.message).toBe("2 transactions were already imported")
+    expect(second?.messageKey).toBe(
+      "ServerMessages.transactions.bulk.duplicatesOnly"
+    )
+    expect(second?.messageParams).toEqual({ saved: 0, skipped: 2, failed: 0 })
     expect(second?.savedTempIds).toEqual(["temp-0", "temp-1"])
     expect(second?.rows).toEqual([
       { success: true, status: "duplicate", tempId: "temp-0", row: 1 },
@@ -396,7 +399,7 @@ describe("createBulkTransactions: deduplicación", () => {
     expect(result?.success).toBe(false)
     expect(result?.rows[0]).toMatchObject({
       status: "failed",
-      error: "Invalid duplicate snapshot",
+      errorKey: "ServerMessages.transactions.invalidSnapshot",
     })
     expect(await listOccurrences(accountId)).toHaveLength(0)
   })
@@ -413,7 +416,9 @@ describe("createBulkTransactions: deduplicación", () => {
     // Entonces: la fila es "duplicate", no "failed", y el mensaje no mezcla
     expect(result?.rows[0].status).toBe("duplicate")
     expect(result?.rows[0].success).toBe(true)
-    expect(result?.message).not.toContain("failed")
+    expect(result?.messageKey).toBe(
+      "ServerMessages.transactions.bulk.duplicatesOnly"
+    )
   })
 })
 
@@ -559,7 +564,7 @@ describe("previewTransactionDuplicates", () => {
     })
 
     expect(preview.success).toBe(false)
-    expect(preview.message).toBe("Unauthorized: a valid session is required")
+    expect(preview.messageKey).toBe("ServerMessages.errors.unauthorized")
     expect(preview.duplicates).toEqual({})
   })
 })

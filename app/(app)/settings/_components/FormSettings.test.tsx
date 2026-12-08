@@ -1,22 +1,38 @@
 import { render, cleanup, fireEvent, waitFor, within } from "@testing-library/react"
 import { describe, it, expect, vi, afterEach } from "vitest"
 import React from "react"
-import { updateDefaultCurrency } from "@/server/users/actions"
+import { NextIntlClientProvider } from "next-intl"
+import en from "@/messages/en.json"
+import { updateSettings } from "@/server/users/actions"
 import { FormSettings } from "./FormSettings"
 
-const { mockToastSuccess, mockToastError } = vi.hoisted(() => ({
+const { mockRefresh, mockToastSuccess, mockToastError } = vi.hoisted(() => ({
+  mockRefresh: vi.fn(),
   mockToastSuccess: vi.fn(),
   mockToastError: vi.fn(),
+}))
+
+vi.mock("next/navigation", () => ({
+  useRouter: vi.fn(() => ({ refresh: mockRefresh })),
 }))
 
 vi.mock("sonner", () => ({
   toast: { success: mockToastSuccess, error: mockToastError },
 }))
 
-const mockUpdateDefaultCurrency = vi.mocked(updateDefaultCurrency)
+const mockUpdateSettings = vi.mocked(updateSettings)
 
-function renderForm(props: React.ComponentProps<typeof FormSettings> = { currentCurrency: "HNL" }) {
-  return render(<FormSettings {...props} />)
+function renderForm(
+  props: React.ComponentProps<typeof FormSettings> = {
+    currentCurrency: "HNL",
+    currentLanguage: "en",
+  }
+) {
+  return render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <FormSettings {...props} />
+    </NextIntlClientProvider>
+  )
 }
 
 afterEach(() => {
@@ -25,45 +41,120 @@ afterEach(() => {
 })
 
 describe("FormSettings (UI-04)", () => {
-  it("renders currency select and save button", () => {
-    renderForm({ currentCurrency: "HNL" })
+  it("renders currency and language selects and save button", () => {
+    renderForm()
 
     expect(document.getElementById("settings-currency")).toBeInTheDocument()
-    expect(within(document.body).getByRole("button", { name: /save/i })).toBeInTheDocument()
+    expect(document.getElementById("settings-language")).toBeInTheDocument()
+    expect(
+      within(document.body).getByRole("button", { name: /save/i })
+    ).toBeInTheDocument()
   })
 
-  it("submits successfully and shows toast", async () => {
-    const { container } = renderForm({ currentCurrency: "HNL" })
+  it("submits the current values of both selects when nothing changes", async () => {
+    const { container } = renderForm({
+      currentCurrency: "EUR",
+      currentLanguage: "es",
+    })
 
-    fireEvent.change(document.getElementById("settings-currency") as Element, { target: { value: "USD" } })
-
-    mockUpdateDefaultCurrency.mockResolvedValueOnce({
+    mockUpdateSettings.mockResolvedValueOnce({
       success: true,
-      message: "Currency updated",
-      fields: { currency: "USD" },
-    } as Awaited<ReturnType<typeof updateDefaultCurrency>>)
+      messageKey: "ServerMessages.settings.updated",
+      message: "Settings updated successfully",
+      fields: { currency: "EUR", language: "es" },
+    } as Awaited<ReturnType<typeof updateSettings>>)
 
-    const form = container.querySelector("form") as HTMLFormElement
-    fireEvent.submit(form)
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement)
 
-    await waitFor(() => expect(mockUpdateDefaultCurrency).toHaveBeenCalled())
-    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith("Currency updated"))
+    await waitFor(() => expect(mockUpdateSettings).toHaveBeenCalled())
+
+    const formData = mockUpdateSettings.mock.calls[0][1] as FormData
+    expect(formData.get("currency")).toBe("EUR")
+    expect(formData.get("language")).toBe("es")
   })
 
-  it("shows validation errors from server action", async () => {
-    const { container } = renderForm({ currentCurrency: "HNL" })
+  it("submits both settings successfully, shows toast and refreshes", async () => {
+    const { container } = renderForm()
 
-    mockUpdateDefaultCurrency.mockResolvedValueOnce({
+    fireEvent.change(
+      document.getElementById("settings-currency") as Element,
+      { target: { value: "USD" } }
+    )
+    fireEvent.change(
+      document.getElementById("settings-language") as Element,
+      { target: { value: "es" } }
+    )
+
+    mockUpdateSettings.mockResolvedValueOnce({
+      success: true,
+      messageKey: "ServerMessages.settings.updated",
+      message: "Settings updated successfully",
+      fields: { currency: "USD", language: "es" },
+    } as Awaited<ReturnType<typeof updateSettings>>)
+
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement)
+
+    await waitFor(() => expect(mockUpdateSettings).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        "Settings updated successfully"
+      )
+    )
+    expect(mockRefresh).toHaveBeenCalled()
+  })
+
+  it("shows translated validation errors for both fields", async () => {
+    const { container } = renderForm()
+
+    mockUpdateSettings.mockResolvedValueOnce({
       success: false,
+      messageKey: "ServerMessages.errors.invalidCurrency",
       message: "Invalid currency",
-      error: { currency: "Invalid currency" },
-      fields: { currency: "HNL" },
-    } as Awaited<ReturnType<typeof updateDefaultCurrency>>)
+      error: {
+        currency: "Validation.currency.invalid",
+        language: "Validation.language.invalid",
+      },
+      fields: { currency: "XXX", language: "fr" },
+    } as Awaited<ReturnType<typeof updateSettings>>)
 
-    const form = container.querySelector("form") as HTMLFormElement
-    fireEvent.submit(form)
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement)
 
-    await waitFor(() => expect(mockUpdateDefaultCurrency).toHaveBeenCalled())
-    await waitFor(() => expect(mockToastError).toHaveBeenCalled())
+    await waitFor(() => expect(mockUpdateSettings).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith("Invalid currency")
+    )
+    expect(
+      within(document.body).getByText("Currency must be HNL, USD, or EUR")
+    ).toBeInTheDocument()
+    expect(
+      within(document.body).getByText("Language must be English or Spanish")
+    ).toBeInTheDocument()
+  })
+
+  it("does not repeat the toast when the provider receives new messages", async () => {
+    const { container, rerender } = renderForm()
+
+    mockUpdateSettings.mockResolvedValueOnce({
+      success: true,
+      messageKey: "ServerMessages.settings.updated",
+      message: "Settings updated successfully",
+      fields: { currency: "USD", language: "es" },
+    } as Awaited<ReturnType<typeof updateSettings>>)
+
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement)
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledTimes(1))
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+
+    // Simula el refresh del layout: el provider recibe un objeto `messages`
+    // nuevo y el traductor cambia de identidad.
+    rerender(
+      <NextIntlClientProvider locale="en" messages={{ ...en }}>
+        <FormSettings currentCurrency="USD" currentLanguage="es" />
+      </NextIntlClientProvider>
+    )
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledTimes(1))
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
   })
 })

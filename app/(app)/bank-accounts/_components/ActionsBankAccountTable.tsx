@@ -11,8 +11,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { BankAccounts } from "@/types/bank-accounts.types"
 import { useTransition } from "react"
+import { useTranslations } from "next-intl"
 
-import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import ConfirmDeleteBankAccount from "./ConfirmDeleteBankAccount"
 
@@ -23,7 +23,8 @@ interface ProductsTableActionsProps {
 export default function BankAccountTableActions({
   bankAccount,
 }: ProductsTableActionsProps) {
-  const [isPending, startTransition] = useTransition()
+  const t = useTranslations("BankAccounts.actions")
+  const [isPending] = useTransition()
   const router = useRouter()
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
 
@@ -43,7 +44,7 @@ export default function BankAccountTableActions({
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className="size-8">
             <MoreHorizontalIcon />
-            <span className="sr-only">Open menu</span>
+            <span className="sr-only">{t("openMenu")}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -54,7 +55,7 @@ export default function BankAccountTableActions({
               )
             }
           >
-            Edit
+            {t("edit")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -62,7 +63,7 @@ export default function BankAccountTableActions({
             onClick={handleOpenDeleteDialog}
             disabled={isPending}
           >
-            {isPending ? `Deleting...` : "Delete"}
+            {isPending ? t("deleting") : t("delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

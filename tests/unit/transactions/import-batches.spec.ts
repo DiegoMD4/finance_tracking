@@ -62,10 +62,22 @@ describe("buildImportNotices", () => {
     })
 
     expect(notices).toEqual([
-      "This file was already imported on 14/10/2026 (2 transactions saved): import it again only if you need to",
-      "1 row already imported: it will be skipped as duplicate",
-      "1 row may duplicate an existing transaction (no reference to confirm it)",
-      "Parser warning",
+      {
+        kind: "key",
+        key: "Transactions.imports.notices.batchAlreadyImported",
+        params: { date: "14/10/2026", count: 2 },
+      },
+      {
+        kind: "key",
+        key: "Transactions.imports.notices.exactSkipped",
+        params: { count: 1 },
+      },
+      {
+        kind: "key",
+        key: "Transactions.imports.notices.possible",
+        params: { count: 1 },
+      },
+      { kind: "text", text: "Parser warning" },
     ])
   })
 
@@ -77,7 +89,13 @@ describe("buildImportNotices", () => {
       batch: null,
     })
 
-    expect(notices).toEqual(["2 rows already imported: they will be saved again"])
+    expect(notices).toEqual([
+      {
+        kind: "key",
+        key: "Transactions.imports.notices.exactKept",
+        params: { count: 2 },
+      },
+    ])
   })
 
   it("marca el lote deshecho para que el usuario sepa que puede reimportar", () => {
@@ -89,7 +107,11 @@ describe("buildImportNotices", () => {
     })
 
     expect(notices).toEqual([
-      "This file was imported on 14/10/2026 and later undone: importing it again will save the same movements",
+      {
+        kind: "key",
+        key: "Transactions.imports.notices.batchUndone",
+        params: { date: "14/10/2026" },
+      },
     ])
   })
 
@@ -101,6 +123,6 @@ describe("buildImportNotices", () => {
       batch: null,
     })
 
-    expect(notices).toEqual(["Only warning"])
+    expect(notices).toEqual([{ kind: "text", text: "Only warning" }])
   })
 })

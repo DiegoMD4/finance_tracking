@@ -9,12 +9,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { deleteTransaction } from "@/server/transactions/actions"
 import { TransactionListItem } from "@/types/transactions.types"
 import { MoreHorizontalIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useTransition } from "react"
-import { toast } from "sonner"
+import { useTranslations } from "next-intl"
 import ConfirmDeleteTransaction from "./ConfirmDeleteTransaction"
 
 interface TransactionsActionsProps {
@@ -26,7 +25,8 @@ export default function TransactionsActions({
   transaction,
   variant = "menu",
 }: TransactionsActionsProps) {
-  const [isPending, startTransition] = useTransition()
+  const t = useTranslations("Transactions.actions")
+  const [isPending] = useTransition()
   const router = useRouter()
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false)
 
@@ -37,8 +37,6 @@ export default function TransactionsActions({
   const handleOpenDeleteDialog = () => {
     setDeleteDialogOpen(true)
   }
-
-  const itemName = transaction.transactionDescription ?? "transaction"
 
   if (variant === "buttons") {
     return (
@@ -53,8 +51,8 @@ export default function TransactionsActions({
           }}
         />
         <div className="flex w-full flex-row justify-end gap-3 pt-2">
-           <Button size="xs" variant="outline" onClick={handleView}>
-            View details
+          <Button size="xs" variant="outline" onClick={handleView}>
+            {t("viewDetails")}
           </Button>
           <Button
             size="xs"
@@ -65,7 +63,7 @@ export default function TransactionsActions({
             }}
             disabled={isPending}
           >
-            {isPending ? "Deleting" : "Delete"}
+            {isPending ? t("deleting") : t("delete")}
           </Button>
         </div>
       </>
@@ -84,11 +82,13 @@ export default function TransactionsActions({
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className="size-8">
             <MoreHorizontalIcon />
-            <span className="sr-only">Open menu</span>
+            <span className="sr-only">{t("openMenu")}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-           <DropdownMenuItem onClick={handleView}>View details</DropdownMenuItem>
+          <DropdownMenuItem onClick={handleView}>
+            {t("viewDetails")}
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
@@ -98,7 +98,7 @@ export default function TransactionsActions({
             }}
             disabled={isPending}
           >
-            {isPending ? "Deleting..." : "Delete"}
+            {isPending ? t("deletingDots") : t("delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

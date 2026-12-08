@@ -388,7 +388,9 @@ describe("undoImportBatch", () => {
     // Entonces: falla y no borra nada
     expect(second.success).toBe(false)
     expect(second.deleted).toBe(0)
-    expect(second.message).toBe("This import was already undone")
+    expect(second.messageKey).toBe(
+      "ServerMessages.transactions.importAlreadyUndone"
+    )
   })
 
   it("IB-07: no se puede deshacer un lote de otro usuario", async () => {
@@ -404,7 +406,7 @@ describe("undoImportBatch", () => {
 
     // Entonces: falla y la fila sigue ahí
     expect(result.success).toBe(false)
-    expect(result.message).toBe("Import not found")
+    expect(result.messageKey).toBe("ServerMessages.transactions.importNotFound")
 
     const rows = await db
       .select()

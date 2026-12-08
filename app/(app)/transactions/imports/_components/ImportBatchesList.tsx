@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 import { Undo2 } from "lucide-react"
 
@@ -32,16 +33,13 @@ export function ImportBatchesList({
 }: {
   batches: ImportBatchSummary[]
 }) {
+  const t = useTranslations("Transactions.imports")
+  const tRoot = useTranslations()
   const router = useRouter()
   const [selected, setSelected] = useState<ImportBatchSummary | null>(null)
 
   if (batches.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No bulk imports yet. Upload a bank statement from the transactions page
-        and it will show up here.
-      </p>
-    )
+    return <p className="text-sm text-muted-foreground">{t("empty")}</p>
   }
 
   const handleUndo = async () => {
@@ -49,26 +47,29 @@ export function ImportBatchesList({
 
     try {
       const response = await undoImportBatch(selected.id)
+      const message = response.messageKey
+        ? tRoot(response.messageKey, response.messageParams)
+        : response.message
 
       if (response.success) {
-        toast.success(response.message)
+        toast.success(message)
         router.refresh()
       } else {
-        toast.error(response.message)
+        toast.error(message)
       }
     } catch (error) {
       console.error(error)
-      toast.error("An error occurred while undoing the import")
+      toast.error(t("undoError"))
     }
   }
 
-  const fileLabel = selected?.fileName ?? "this file"
+  const fileLabel = selected?.fileName ?? t("dialog.thisFile")
   const description = selected
-    ? `This deletes ${selected.savedCount} transaction${
-        selected.savedCount === 1 ? "" : "s"
-      } created by "${fileLabel}" on ${formatDateTime(
-        selected.createdAt
-      )}, including any changes you made to them. This can't be undone.`
+    ? t("dialog.description", {
+        count: selected.savedCount,
+        file: fileLabel,
+        date: formatDateTime(selected.createdAt),
+      })
     : ""
 
   return (
@@ -77,15 +78,17 @@ export function ImportBatchesList({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Imported at</TableHead>
-              <TableHead>File</TableHead>
-              <TableHead>Account</TableHead>
-              <TableHead>Rows</TableHead>
-              <TableHead>Saved</TableHead>
-              <TableHead>Skipped</TableHead>
-              <TableHead>Failed</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>{t("columns.importedAt")}</TableHead>
+              <TableHead>{t("columns.file")}</TableHead>
+              <TableHead>{t("columns.account")}</TableHead>
+              <TableHead>{t("columns.rows")}</TableHead>
+              <TableHead>{t("columns.saved")}</TableHead>
+              <TableHead>{t("columns.skipped")}</TableHead>
+              <TableHead>{t("columns.failed")}</TableHead>
+              <TableHead>{t("columns.status")}</TableHead>
+              <TableHead className="text-right">
+                {t("columns.actions")}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -101,7 +104,8 @@ export function ImportBatchesList({
                     {batch.fileName ?? "—"}
                   </TableCell>
                   <TableCell className="text-xs">
-                    {batch.accountName ?? `Account ${batch.accountId}`}
+                    {batch.accountName ??
+                      t("accountFallback", { id: batch.accountId })}
                   </TableCell>
                   <TableCell className="text-xs">{batch.rowCount}</TableCell>
                   <TableCell className="text-xs">{batch.savedCount}</TableCell>
@@ -112,11 +116,11 @@ export function ImportBatchesList({
                   <TableCell className="text-xs">
                     {undone ? (
                       <span className="rounded-full border bg-muted/40 px-1.5 py-0.5 text-muted-foreground">
-                        Undone
+                        {t("status.undone")}
                       </span>
                     ) : (
                       <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-700 dark:text-emerald-400">
-                        Active
+                        {t("status.active")}
                       </span>
                     )}
                   </TableCell>
@@ -130,7 +134,7 @@ export function ImportBatchesList({
                       onClick={() => setSelected(batch)}
                     >
                       <Undo2 size={14} />
-                      Undo
+                      {t("undo")}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -145,11 +149,11 @@ export function ImportBatchesList({
         onOpenChange={(open) => {
           if (!open) setSelected(null)
         }}
-        title="Undo this import?"
+        title={t("dialog.title")}
         description={description}
-        cancelLabel="Cancel"
-        actionLabel="Undo import"
-        actionLoadingLabel="Undoing..."
+        cancelLabel={t("dialog.cancel")}
+        actionLabel={t("dialog.action")}
+        actionLoadingLabel={t("dialog.actionLoading")}
         onAction={handleUndo}
       />
     </>

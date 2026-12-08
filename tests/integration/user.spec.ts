@@ -9,6 +9,8 @@ import {
   loginAsDemo,
   logout,
   updateDefaultCurrency,
+  updateDefaultLanguage,
+  updateSettings,
 } from "@/server/users/actions"
 import { getUserById } from "@/server/users/queries"
 
@@ -27,6 +29,10 @@ vi.mock("@/lib/jwt", () => ({
   getSessionUserId: async () => session.userId,
 }))
 
+vi.mock("@/lib/locale", () => ({
+  setLocaleCookie: vi.fn(),
+}))
+
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }))
@@ -37,6 +43,7 @@ vi.mock("next/navigation", () => ({
 
 import bcrypt from "bcryptjs"
 import { setSessionCookie, clearSessionCookie } from "@/lib/jwt"
+import { setLocaleCookie } from "@/lib/locale"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
@@ -48,6 +55,7 @@ const mockCompare = vi.mocked(
 )
 const mockSetSessionCookie = vi.mocked(setSessionCookie)
 const mockClearSessionCookie = vi.mocked(clearSessionCookie)
+const mockSetLocaleCookie = vi.mocked(setLocaleCookie)
 const mockRevalidatePath = vi.mocked(revalidatePath)
 const mockRedirect = vi.mocked(redirect)
 
@@ -71,6 +79,7 @@ describe("createUser", () => {
 
     // Entonces: retorna éxito
     expect(result?.success).toBe(true)
+    expect(result?.messageKey).toBe("ServerMessages.auth.accountCreated")
     expect(result?.message).toBe("Account created successfully")
 
     // Y: el usuario fue persistido en la base de datos
@@ -107,7 +116,7 @@ describe("createUser", () => {
 
     // Entonces: retorna error de validación en el campo email
     expect(result?.success).toBe(false)
-    expect(result?.error?.email).toBe("This email is already registered")
+    expect(result?.error?.email).toBe("Validation.auth.emailAlreadyRegistered")
   })
 
   it("U-03: contraseñas no coinciden retorna error", async () => {
@@ -166,8 +175,10 @@ describe("loginUser", () => {
 
     // Entonces: retorna éxito y establece sesión
     expect(result?.success).toBe(true)
+    expect(result?.messageKey).toBe("ServerMessages.auth.loggedIn")
     expect(result?.message).toBe("Logged in successfully")
     expect(mockSetSessionCookie).toHaveBeenCalledWith(expect.any(Number))
+    expect(mockSetLocaleCookie).toHaveBeenCalledWith("en")
     expect(mockRevalidatePath).toHaveBeenCalledWith("/dashboard")
   })
 
@@ -182,6 +193,7 @@ describe("loginUser", () => {
 
     // Entonces: retorna error de credenciales inválidas
     expect(result?.success).toBe(false)
+    expect(result?.messageKey).toBe("ServerMessages.auth.invalidCredentials")
     expect(result?.message).toBe("Invalid email or password")
   })
 
@@ -204,6 +216,7 @@ describe("loginUser", () => {
 
     // Entonces: retorna error de credenciales inválidas
     expect(result?.success).toBe(false)
+    expect(result?.messageKey).toBe("ServerMessages.auth.invalidCredentials")
     expect(result?.message).toBe("Invalid email or password")
   })
 
@@ -218,7 +231,7 @@ describe("loginUser", () => {
 
     // Entonces: retorna error de validación en email
     expect(result?.success).toBe(false)
-    expect(result?.error?.email).toBeDefined()
+    expect(result?.error?.email).toBe("Validation.auth.emailInvalid")
   })
 })
 
@@ -235,6 +248,9 @@ describe("loginAsDemo", () => {
 
     // Entonces: se establece la cookie con userId=1
     expect(mockSetSessionCookie).toHaveBeenCalledWith(1)
+
+    // Y: se aplica el idioma por defecto (no hay usuario demo en la BD truncada)
+    expect(mockSetLocaleCookie).toHaveBeenCalledWith("en")
 
     // Y: se redirige a /dashboard
     expect(mockRedirect).toHaveBeenCalledWith("/dashboard")
@@ -364,13 +380,310 @@ describe("updateDefaultCurrency", () => {
   })
 })
 
+describe("updateDefaultLanguage", () => {
+  beforeEach(async () => {
+    await truncateDatabase()
+    vi.clearAllMocks()
+    session.userId = null
+  })
+
+  it("U-19: idioma válido actualiza al usuario, la cookie y revalida el layout", async () => {
+    // Dado: un usuario autenticado con idioma por defecto en
+    const [user] = await db
+      .insert(users)
+      .values({
+        name: "Language Test",
+        email: "language@test.com",
+        password: "hashed",
+      })
+      .$returningId()
+    session.userId = user.id
+
+    const formData = new FormData()
+    formData.set("language", "es")
+
+    // Cuando: se actualiza el idioma por defecto
+    const result = await updateDefaultLanguage(null, formData)
+
+    // Entonces: retorna éxito con una clave de traducción
+    expect(result.success).toBe(true)
+    expect(result.messageKey).toBe("ServerMessages.settings.languageUpdated")
+
+    // Y: el idioma quedó persistido en la base de datos
+    const [dbUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id))
+    expect(dbUser.defaultLanguage).toBe("es")
+
+    // Y: la cookie de idioma se sincronizó
+    expect(mockSetLocaleCookie).toHaveBeenCalledWith("es")
+
+    // Y: se revalidó el layout completo (afecta <html lang>)
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/", "layout")
+  })
+
+  it("U-20: idioma inválido retorna error de validación y no persiste", async () => {
+    // Dado: un usuario autenticado
+    const [user] = await db
+      .insert(users)
+      .values({
+        name: "Language Test",
+        email: "language2@test.com",
+        password: "hashed",
+      })
+      .$returningId()
+    session.userId = user.id
+
+    const formData = new FormData()
+    formData.set("language", "fr")
+
+    // Cuando: se intenta guardar un idioma no soportado
+    const result = await updateDefaultLanguage(null, formData)
+
+    // Entonces: retorna error de validación
+    expect(result.success).toBe(false)
+    expect(result.messageKey).toBe("ServerMessages.errors.invalidLanguage")
+    expect(result.error?.language).toBe("Validation.language.invalid")
+
+    // Y: el idioma original no cambió
+    const [dbUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id))
+    expect(dbUser.defaultLanguage).toBe("en")
+
+    // Y: no se tocó la cookie ni se revalidó nada
+    expect(mockSetLocaleCookie).not.toHaveBeenCalled()
+    expect(mockRevalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("U-21: sin sesión retorna Unauthorized y no persiste", async () => {
+    // Dado: existe un usuario, pero no hay sesión activa
+    const [user] = await db
+      .insert(users)
+      .values({
+        name: "Language Test",
+        email: "language3@test.com",
+        password: "hashed",
+      })
+      .$returningId()
+
+    const formData = new FormData()
+    formData.set("language", "es")
+
+    // Cuando: se intenta actualizar el idioma sin sesión
+    const result = await updateDefaultLanguage(null, formData)
+
+    // Entonces: retorna Unauthorized
+    expect(result.success).toBe(false)
+    expect(result.messageKey).toBe("ServerMessages.errors.unauthorized")
+
+    // Y: el usuario no fue modificado
+    const [dbUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id))
+    expect(dbUser.defaultLanguage).toBe("en")
+  })
+})
+
+describe("updateSettings", () => {
+  beforeEach(async () => {
+    await truncateDatabase()
+    vi.clearAllMocks()
+    session.userId = null
+  })
+
+  it("U-22: moneda e idioma válidos actualizan ambos campos, la cookie y el layout", async () => {
+    // Dado: un usuario autenticado con los valores por defecto
+    const [user] = await db
+      .insert(users)
+      .values({
+        name: "Settings Test",
+        email: "settings@test.com",
+        password: "hashed",
+      })
+      .$returningId()
+    session.userId = user.id
+
+    const formData = new FormData()
+    formData.set("currency", "USD")
+    formData.set("language", "es")
+
+    // Cuando: se guardan ambas preferencias en un solo formulario
+    const result = await updateSettings(null, formData)
+
+    // Entonces: retorna éxito con una única clave de traducción
+    expect(result.success).toBe(true)
+    expect(result.messageKey).toBe("ServerMessages.settings.updated")
+
+    // Y: ambos campos quedaron persistidos
+    const [dbUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id))
+    expect(dbUser.defaultCurrency).toBe("USD")
+    expect(dbUser.defaultLanguage).toBe("es")
+
+    // Y: se sincronizó la cookie de idioma
+    expect(mockSetLocaleCookie).toHaveBeenCalledWith("es")
+
+    // Y: se revalidó el layout completo
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/", "layout")
+  })
+
+  it("U-23: moneda inválida retorna error y no persiste ningún campo", async () => {
+    // Dado: un usuario autenticado
+    const [user] = await db
+      .insert(users)
+      .values({
+        name: "Settings Test",
+        email: "settings2@test.com",
+        password: "hashed",
+      })
+      .$returningId()
+    session.userId = user.id
+
+    const formData = new FormData()
+    formData.set("currency", "XXX")
+    formData.set("language", "es")
+
+    // Cuando: la moneda no es válida aunque el idioma sí
+    const result = await updateSettings(null, formData)
+
+    // Entonces: retorna error solo en currency
+    expect(result.success).toBe(false)
+    expect(result.messageKey).toBe("ServerMessages.errors.invalidCurrency")
+    expect(result.error?.currency).toBe("Validation.currency.invalid")
+    expect(result.error?.language).toBeUndefined()
+
+    // Y: ningún campo se modificó
+    const [dbUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id))
+    expect(dbUser.defaultCurrency).toBe("HNL")
+    expect(dbUser.defaultLanguage).toBe("en")
+
+    // Y: no se tocó la cookie ni se revalidó nada
+    expect(mockSetLocaleCookie).not.toHaveBeenCalled()
+    expect(mockRevalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("U-24: idioma inválido retorna error y no persiste ningún campo", async () => {
+    // Dado: un usuario autenticado
+    const [user] = await db
+      .insert(users)
+      .values({
+        name: "Settings Test",
+        email: "settings3@test.com",
+        password: "hashed",
+      })
+      .$returningId()
+    session.userId = user.id
+
+    const formData = new FormData()
+    formData.set("currency", "USD")
+    formData.set("language", "fr")
+
+    // Cuando: el idioma no es válido aunque la moneda sí
+    const result = await updateSettings(null, formData)
+
+    // Entonces: retorna error solo en language
+    expect(result.success).toBe(false)
+    expect(result.messageKey).toBe("ServerMessages.errors.invalidLanguage")
+    expect(result.error?.language).toBe("Validation.language.invalid")
+    expect(result.error?.currency).toBeUndefined()
+
+    // Y: ningún campo se modificó
+    const [dbUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id))
+    expect(dbUser.defaultCurrency).toBe("HNL")
+    expect(dbUser.defaultLanguage).toBe("en")
+
+    // Y: no se tocó la cookie ni se revalidó nada
+    expect(mockSetLocaleCookie).not.toHaveBeenCalled()
+    expect(mockRevalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("U-25: ambos campos inválidos retornan los dos errores de campo", async () => {
+    // Dado: un usuario autenticado
+    const [user] = await db
+      .insert(users)
+      .values({
+        name: "Settings Test",
+        email: "settings4@test.com",
+        password: "hashed",
+      })
+      .$returningId()
+    session.userId = user.id
+
+    const formData = new FormData()
+    formData.set("currency", "XXX")
+    formData.set("language", "fr")
+
+    // Cuando: ambos valores son inválidos
+    const result = await updateSettings(null, formData)
+
+    // Entonces: retorna los dos errores de campo
+    expect(result.success).toBe(false)
+    expect(result.messageKey).toBe("ServerMessages.errors.invalidCurrency")
+    expect(result.error?.currency).toBe("Validation.currency.invalid")
+    expect(result.error?.language).toBe("Validation.language.invalid")
+
+    // Y: no se persiste nada
+    const [dbUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id))
+    expect(dbUser.defaultCurrency).toBe("HNL")
+    expect(dbUser.defaultLanguage).toBe("en")
+    expect(mockSetLocaleCookie).not.toHaveBeenCalled()
+    expect(mockRevalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("U-26: sin sesión retorna Unauthorized y no persiste", async () => {
+    // Dado: existe un usuario, pero no hay sesión activa
+    const [user] = await db
+      .insert(users)
+      .values({
+        name: "Settings Test",
+        email: "settings5@test.com",
+        password: "hashed",
+      })
+      .$returningId()
+
+    const formData = new FormData()
+    formData.set("currency", "USD")
+    formData.set("language", "es")
+
+    // Cuando: se intenta guardar sin sesión
+    const result = await updateSettings(null, formData)
+
+    // Entonces: retorna Unauthorized
+    expect(result.success).toBe(false)
+    expect(result.messageKey).toBe("ServerMessages.errors.unauthorized")
+
+    // Y: el usuario no fue modificado
+    const [dbUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, user.id))
+    expect(dbUser.defaultCurrency).toBe("HNL")
+    expect(dbUser.defaultLanguage).toBe("en")
+  })
+})
+
 describe("getUserById", () => {
   beforeEach(async () => {
     await truncateDatabase()
     vi.clearAllMocks()
   })
 
-  it("U-16: usuario encontrado devuelve id, name, email y defaultCurrency", async () => {
+  it("U-16: usuario encontrado devuelve id, name, email, defaultCurrency y defaultLanguage", async () => {
     // Dado: un usuario persistido con moneda EUR
     const [user] = await db
       .insert(users)
@@ -392,6 +705,7 @@ describe("getUserById", () => {
       name: "Ana",
       email: "ana@test.com",
       defaultCurrency: "EUR",
+      defaultLanguage: "en",
     })
   })
 

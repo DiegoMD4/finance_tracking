@@ -1,0 +1,676 @@
+{
+  "Metadata": {
+    "title": "Personal Finance Tracker",
+    "description": "Track income and expenses and see spending trends in an interactive dashboard. Built with Next.js, TypeScript and MySQL.",
+    "openGraphTitle": "Personal Finance Tracker",
+    "openGraphDescription": "Track income and expenses and see spending trends in an interactive dashboard."
+  },
+  "Common": {
+    "appName": "Finance Tracking",
+    "loading": "Loading…",
+    "selectDate": "Select date",
+    "pagination": {
+      "rowsPerPage": "Rows per page",
+      "previous": "Previous",
+      "next": "Next"
+    }
+  },
+  "Currencies": {
+    "HNL": "HNL — Lempira hondureño",
+    "USD": "USD — US Dollar",
+    "EUR": "EUR — Euro"
+  },
+  "Nav": {
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "bankAccounts": "Bank Accounts",
+    "transactions": "Transactions",
+    "categories": "Categories",
+    "settings": "Settings",
+    "logout": "Log out"
+  },
+  "CategoryIcons": {
+    "home": "Home",
+    "utensils": "Food & Dining",
+    "car": "Transportation",
+    "shopping-bag": "Shopping",
+    "banknote": "Income",
+    "heart-pulse": "Health",
+    "graduation-cap": "Education",
+    "trending-up": "Investments",
+    "circle-ellipsis": "Miscellaneous",
+    "tag": "Tag",
+    "landmark": "Bank",
+    "wallet": "Wallet"
+  },
+  "Theme": {
+    "using": "Using {theme} theme",
+    "light": "light",
+    "dark": "dark",
+    "system": "system"
+  },
+  "Breadcrumb": {
+    "newAccount": "New Account",
+    "newTransaction": "New Transaction",
+    "transactionDetail": "Transaction Detail",
+    "imports": "Imports",
+    "newCategory": "New Category",
+    "categoryDetail": "Category Detail"
+  },
+  "Error": {
+    "title": "An unexpected error occurred. Please try again.",
+    "description": "Something went wrong while loading the page content.",
+    "retry": "Reload page",
+    "retrying": "Retrying..."
+  },
+  "Unavailable": {
+    "title": "Service temporarily unavailable",
+    "description": "The database is not reachable right now. We will keep trying automatically, or you can check again manually.",
+    "tryAgain": "Try again",
+    "checking": "Checking…",
+    "logout": "Log out",
+    "loggingOut": "Logging out…"
+  },
+  "Auth": {
+    "login": {
+      "title": "Welcome back",
+      "description": "Login with your Apple or Google account",
+      "apple": "Login with Apple",
+      "google": "Login with Google",
+      "orContinueWith": "Or continue with",
+      "email": "Email",
+      "password": "Password",
+      "forgotPassword": "Forgot your password?",
+      "submit": "Login",
+      "submitting": "Logging in...",
+      "demo": "Try demo",
+      "demoSubmitting": "Entering demo...",
+      "noAccount": "Don't have an account?",
+      "signup": "Sign up"
+    },
+    "signup": {
+      "title": "Create your account",
+      "description": "Enter your details below to create your account",
+      "name": "Full Name",
+      "namePlaceholder": "John Doe",
+      "email": "Email",
+      "emailPlaceholder": "m@example.com",
+      "password": "Password",
+      "confirmPassword": "Confirm Password",
+      "passwordHint": "Must be at least 8 characters long.",
+      "submit": "Create Account",
+      "submitting": "Creating account...",
+      "haveAccount": "Already have an account?",
+      "signin": "Sign in"
+    },
+    "terms": {
+      "prefix": "By clicking continue, you agree to our",
+      "termsOfService": "Terms of Service",
+      "and": "and",
+      "privacyPolicy": "Privacy Policy"
+    }
+  },
+  "Settings": {
+    "title": "Settings",
+    "save": "Save",
+    "saving": "Saving",
+    "currency": {
+      "label": "Default currency",
+      "placeholder": "Select currency",
+      "description": "This currency is used to display all monetary amounts across the system. Changing it will not alter previously captured transaction values."
+    },
+    "language": {
+      "label": "Language",
+      "placeholder": "Select language",
+      "description": "This language is used across the app. The change applies immediately."
+    }
+  },
+  "Dashboard": {
+    "months": {
+      "january": "January",
+      "february": "February",
+      "march": "March",
+      "april": "April",
+      "may": "May",
+      "june": "June",
+      "july": "July",
+      "august": "August",
+      "september": "September",
+      "october": "October",
+      "november": "November",
+      "december": "December"
+    },
+    "metrics": {
+      "totalNetBalance": "TOTAL NET BALANCE",
+      "dailySpentAverage": "DAILY SPENT AVERAGE",
+      "monthlyNet": "MONTHLY NET",
+      "cashRunway": "CASH RUNWAY",
+      "projectedMonthSpend": "PROJECTED MONTH SPEND"
+    },
+    "dailySpent": {
+      "totalSpent": "This month's total spent:",
+      "daysTracked": "{days, plural, =1 {# day tracked} other {# days tracked}}"
+    },
+    "monthlyNet": {
+      "vsLastMonth": "vs same period last month",
+      "savingsRate": "savings rate"
+    },
+    "cashRunway": {
+      "days": "{days, plural, =1 {# day} other {# days}}",
+      "daysCapped": "{days, plural, =1 {#+ day} other {#+ days}}",
+      "footer": "at current spending pace · {amount} available"
+    },
+    "projection": {
+      "vsLastMonth": "vs last month ({amount})",
+      "noSpendingLastMonth": "No spending last month to compare"
+    },
+    "noDataThisMonth": "No data for this month",
+    "noSpendingThisMonth": "No spending recorded this month",
+    "incomesExpenses": {
+      "title": "Incomes vs Expenses",
+      "description": "Comparison between incomes and expenses on the last 6 months",
+      "positiveNet": "Positive net balance for this period",
+      "expensesExceed": "Expenses exceed revenue",
+      "income": "Incomes",
+      "expense": "Expenses"
+    },
+    "expensesByCategory": {
+      "title": "Expenses by category",
+      "description": "Throughout {year}",
+      "amount": "Amount",
+      "topCategory": "The category in which you spend the most is {category} with {amount}",
+      "showingTotal": "Showing total amount within this year",
+      "empty": "No expenses recorded this year"
+    },
+    "fundsDistribution": {
+      "title": "Funds distribution by account",
+      "balance": "Balance"
+    },
+    "errorBanner": {
+      "title": "Error loading the dashboard",
+      "description": "We couldn't load the data for {queries}.",
+      "retry": "Retry",
+      "queries": {
+        "monthlyFinancials": "monthly financials",
+        "netBalance": "net balance",
+        "monthlyPace": "monthly pace",
+        "fundsDistribution": "funds distribution",
+        "expensesByCategories": "expenses by category",
+        "unknown": "some data"
+      }
+    }
+  },
+  "BankAccounts": {
+    "title": "Your bank accounts",
+    "add": "Add bank account",
+    "accountTypes": {
+      "savings": "Savings account",
+      "checking": "Checking account",
+      "payroll": "Payroll account"
+    },
+    "accountTypesShort": {
+      "savings": "savings",
+      "checking": "checking",
+      "payroll": "payroll"
+    },
+    "table": {
+      "accountName": "Account Name",
+      "bank": "Bank",
+      "accountNumber": "Account Number",
+      "email": "Associated Email",
+      "type": "Type",
+      "currency": "Currency",
+      "openingBalance": "Opening Balance",
+      "createdAt": "Created At",
+      "actions": "Actions",
+      "empty": "There is not accounts created for this user"
+    },
+    "card": {
+      "empty": "There are no bank accounts registered yet.",
+      "bankName": "Bank Name:",
+      "currency": "Currency:",
+      "accountType": "Account Type:",
+      "openingBalance": "Opening Balance:",
+      "email": "Email:",
+      "created": "Created:",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleting": "Deleting"
+    },
+    "actions": {
+      "openMenu": "Open menu",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleting": "Deleting..."
+    },
+    "form": {
+      "newTitle": "New bank account",
+      "description": "The account you want to keep track of your transfers, deposits and withdrawals.",
+      "bankName": "Bank Name",
+      "bankNamePlaceholder": "Your bank",
+      "accountName": "Account Name",
+      "accountNamePlaceholder": "A name to identify this account",
+      "accountNumber": "Account Number",
+      "accountNumberPlaceholder": "1234 5678 9012 3456 10",
+      "accountNumberHint": "Enter your 19-digit account number.",
+      "email": "Account email",
+      "emailPlaceholder": "your-email@.com",
+      "emailHint": "This email will be used to check new transactions automatically.",
+      "accountType": "Account type",
+      "accountTypePlaceholder": "Select an account type",
+      "currency": "Currency",
+      "currencyPlaceholder": "Select a currency",
+      "currencyOptions": {
+        "HNL": "HNL — Lempira hondureño",
+        "USD": "USD — US Dollar",
+        "EUR": "EUR — Euro"
+      },
+      "openingBalance": "Opening balance",
+      "openingBalancePlaceholder": "1,000",
+      "submit": "Submit",
+      "submitting": "Submitting",
+      "cancel": "Cancel"
+    },
+    "delete": {
+      "defaultName": "bank account",
+      "title": "Delete {name}?",
+      "description": "This will permanently delete this bank account. This can't be undone.",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "deleting": "Deleting...",
+      "error": "An error occurred, try again"
+    },
+    "notFound": {
+      "title": "Account Not Found",
+      "description": "The bank account you are trying to edit doesnt exist or the URL parameters are incorrect.",
+      "back": "Back to Bank Accounts"
+    }
+  },
+  "Categories": {
+    "title": "Categories",
+    "new": "New category",
+    "table": {
+      "icon": "Icon",
+      "name": "Name",
+      "color": "Color",
+      "actions": "Actions",
+      "empty": "There is no categories created for this user"
+    },
+    "card": {
+      "empty": "There is no categories created for this user.",
+      "color": "Color:"
+    },
+    "actions": {
+      "openMenu": "Open menu",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleting": "Deleting...",
+      "defaultCategory": "Default category"
+    },
+    "form": {
+      "newTitle": "New Category",
+      "editTitle": "Edit Category",
+      "description": "Categories help you group and analyze your income and expenses.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Groceries",
+      "icon": "Icon",
+      "iconPlaceholder": "Select an icon",
+      "color": "Color",
+      "colorPickerLabel": "Pick a color",
+      "colorHint": "Hex color code, e.g. {color}",
+      "submit": "Submit",
+      "submitting": "Submitting",
+      "cancel": "Cancel"
+    },
+    "delete": {
+      "defaultName": "category",
+      "title": "Delete {name}?",
+      "description": "This will permanently delete this category. This can't be undone.",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "deleting": "Deleting...",
+      "error": "An error occurred, try again"
+    },
+    "notFound": {
+      "title": "Category Not Found",
+      "description": "The category you are trying to see doesnt exist or the URL parameters are incorrect.",
+      "back": "Back to categories list"
+    }
+  },
+  "Transactions": {
+    "title": "Transactions",
+    "importHistory": "Import history",
+    "newTransaction": "New transaction",
+    "types": {
+      "income": "Income",
+      "expense": "Expense"
+    },
+    "table": {
+      "description": "Description",
+      "category": "Category",
+      "account": "Account",
+      "bank": "Bank",
+      "type": "Type",
+      "amount": "Amount",
+      "createdAt": "Created At",
+      "actions": "Actions",
+      "empty": "There are no transactions registered for this user.",
+      "unnamedAccount": "Unnamed account",
+      "unknownBank": "Unknown bank"
+    },
+    "card": {
+      "empty": "There are no transactions registered yet.",
+      "amount": "Amount:",
+      "type": "Type:",
+      "account": "Account:",
+      "bank": "Bank:",
+      "source": "Source:",
+      "description": "Description:",
+      "created": "Created:",
+      "unnamedAccount": "Unnamed account",
+      "unknownBank": "Unknown bank"
+    },
+    "actions": {
+      "openMenu": "Open menu",
+      "viewDetails": "View details",
+      "delete": "Delete",
+      "deleting": "Deleting",
+      "deletingDots": "Deleting..."
+    },
+    "delete": {
+      "defaultName": "transaction",
+      "title": "Delete {name}?",
+      "description": "This will permanently delete this transaction. This can't be undone.",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "error": "An error occurred while deleting transaction"
+    },
+    "form": {
+      "newTitle": "New Transaction",
+      "detailTitle": "Transaction detail",
+      "description": "Register income and expenses to keep your account balances updated",
+      "bankAccount": "Bank account",
+      "selectAccount": "Select an account",
+      "noAccountsPlaceholder": "No bank accounts available for this user",
+      "unnamedAccount": "Unnamed account",
+      "noAccountsHint": "You need at least one bank account before creating a transaction.",
+      "transactionType": "Transaction type",
+      "transactionTypePlaceholder": "Select a transaction type",
+      "amount": "Amount",
+      "amountHint": "Use up to 2 decimals. Examples: 100 or 150.25",
+      "currency": "Currency",
+      "currencyPlaceholder": "Select currency",
+      "currencyOptions": {
+        "HNL": "HNL — Lempira hondureño",
+        "USD": "USD — US Dollar",
+        "EUR": "EUR — Euro"
+      },
+      "currencyHint": "The currency in which this transaction amount was captured.",
+      "transactionDate": "Transaction date",
+      "transactionDateHint": "The day you did this transaction",
+      "category": "Transaction category",
+      "categoryPlaceholder": "Select a transaction category",
+      "descriptionField": "Description",
+      "descriptionPlaceholder": "Optional transaction note",
+      "descriptionHint": "Optional. Include context like payment method or category details.",
+      "submit": "Submit",
+      "submitting": "Submitting",
+      "cancel": "Cancel"
+    },
+    "new": {
+      "individual": "New transaction",
+      "bulk": "Bulk upload (bank statement)"
+    },
+    "imports": {
+      "title": "Import history",
+      "back": "Back to transactions",
+      "description": "Every bulk upload keeps its own batch, so you can undo one import without touching the transactions added by another.",
+      "empty": "No bulk imports yet. Upload a bank statement from the transactions page and it will show up here.",
+      "columns": {
+        "importedAt": "Imported at",
+        "file": "File",
+        "account": "Account",
+        "rows": "Rows",
+        "saved": "Saved",
+        "skipped": "Skipped",
+        "failed": "Failed",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "status": {
+        "undone": "Undone",
+        "active": "Active"
+      },
+      "accountFallback": "Account {id}",
+      "undo": "Undo",
+      "undoError": "An error occurred while undoing the import",
+      "dialog": {
+        "title": "Undo this import?",
+        "description": "This deletes {count, plural, =1 {1 transaction} other {# transactions}} created by \"{file}\" on {date}, including any changes you made to them. This can't be undone.",
+        "thisFile": "this file",
+        "cancel": "Cancel",
+        "action": "Undo import",
+        "actionLoading": "Undoing..."
+      },
+      "notices": {
+        "batchUndone": "This file was imported on {date} and later undone: importing it again will save the same movements",
+        "batchAlreadyImported": "This file was already imported on {date} ({count, plural, =1 {1 transaction} other {# transactions}} saved): import it again only if you need to",
+        "exactSkipped": "{count, plural, =1 {1 row already imported: it will be skipped as duplicate} other {# rows already imported: they will be skipped as duplicates}}",
+        "exactKept": "{count, plural, =1 {1 row already imported: it will be saved again} other {# rows already imported: they will be saved again}}",
+        "possible": "{count, plural, =1 {1 row may duplicate an existing transaction (no reference to confirm it)} other {# rows may duplicate an existing transaction (no reference to confirm it)}}"
+      }
+    },
+    "bulk": {
+      "destinationAccount": "Destination bank account",
+      "destinationDescription": "Choose the account where imported transactions will be registered.",
+      "bankAccount": "Bank account",
+      "selectAccount": "Select account",
+      "noAccounts": "No bank accounts available",
+      "unnamedAccount": "Unnamed account",
+      "currency": "Currency",
+      "selectCurrency": "Select currency",
+      "currencyHint": "Applied to every transaction in this upload.",
+      "fileLabel": "Bank statement file",
+      "fileDescription": "Upload a PDF, Excel or CSV bank statement from any bank. Movements will be read and you can review them before saving.",
+      "dropzoneLabel": "Drag your file here",
+      "processing": "Processing file…",
+      "detectedTitle": "Detected transactions ({count})",
+      "overwriteExisting": "Overwrite existing",
+      "omitDuplicates": "Omit exact duplicates",
+      "suggestWithAi": "Suggest categories with AI",
+      "suggesting": "Suggesting...",
+      "clearTable": "Clear table",
+      "save": "Save transactions",
+      "checkingDuplicates": "Checking for duplicates…",
+      "noticesTitle": "Review these notices:",
+      "failedRowsTitle": "Rows that could not be saved:",
+      "failedRow": "Row {row}: {error}",
+      "unknownRow": "?",
+      "unknownError": "Unknown error",
+      "columns": {
+        "date": "Date",
+        "description": "Description",
+        "type": "Type",
+        "amount": "Amount",
+        "bankReference": "Bank reference",
+        "category": "Category",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "typePlaceholder": "Type",
+      "incomeCredit": "Income (Credit)",
+      "expenseDebit": "Expense (Debit)",
+      "noReference": "No reference",
+      "categoryPlaceholder": "Category",
+      "noCategory": "No category",
+      "aiSuggested": "Suggested by AI",
+      "remove": "Remove",
+      "removeAria": "Remove {name}",
+      "emptyHint": "Select an account and upload a file to get started.",
+      "duplicateExactSkippedTitle": "This movement is already in the ledger and will be skipped",
+      "duplicateExactSavedTitle": "This movement is already in the ledger and will be saved again",
+      "badgeAlreadyImported": "Already imported",
+      "badgeWillReimport": "Will be re-imported",
+      "badgePossibleTitle": "Same date, amount and type, but no reference to confirm it",
+      "badgePossible": "Possible duplicate",
+      "selectAccountFirst": "Select a bank account before uploading the file",
+      "unknownReadError": "Unknown error reading file",
+      "extracted": "Extracted {count, plural, =1 {1 transaction} other {# transactions}} from file",
+      "internalDuplicates": "{count, plural, =1 {1 possible duplicate with the same reference, date and amount} other {# possible duplicates with the same reference, date and amount}}",
+      "allRowsCategorized": "All rows already have a category",
+      "aiUnreachable": "Could not reach the AI service",
+      "format": "Format: {value}",
+      "bank": "Bank: {value}",
+      "currencyChip": "Currency: {value}",
+      "sheet": "Sheet: {value}",
+      "delimiter": "Delimiter: {value}",
+      "delimiterTab": "tab",
+      "headerRow": "Header row: {value}",
+      "confidence": "Confidence: {value}%",
+      "balanceVerified": "Balance verified"
+    },
+    "notFound": {
+      "title": "Transaction Not Found",
+      "description": "The transaction you are trying to see doesnt exist or the URL parameters are incorrect.",
+      "back": "Back to transactions list"
+    }
+  },
+  "ServerMessages": {
+    "auth": {
+      "accountCreated": "Account created successfully",
+      "loggedIn": "Logged in successfully",
+      "invalidCredentials": "Invalid email or password",
+      "invalidFormData": "Invalid form data",
+      "validationError": "Validation error"
+    },
+    "settings": {
+      "updated": "Settings updated successfully",
+      "languageUpdated": "Default language updated successfully"
+    },
+    "bankAccounts": {
+      "created": "New bank account added successfully",
+      "updated": "Bank account updated successfully",
+      "deleted": "Bank account deleted",
+      "notFound": "Bank account not found",
+      "missingId": "Missing or invalid Bank Account ID",
+      "invalidFormData": "Invalid form data",
+      "validationError": "Validation error"
+    },
+    "categories": {
+      "created": "Category created successfully",
+      "updated": "Category updated successfully",
+      "deleted": "Category deleted",
+      "notFound": "Category not found",
+      "missingId": "Missing or invalid category ID",
+      "invalidFormData": "Invalid form data",
+      "validationError": "Validation error",
+      "defaultCategoryMissing": "Couldn't resolve the default category, try again later",
+      "defaultCategoryUndeletable": "The default category can't be deleted",
+      "forbidden": "You can only delete your own categories"
+    },
+    "transactions": {
+      "created": "Transaction created successfully",
+      "updated": "Transaction updated successfully",
+      "deleted": "Transaction deleted",
+      "notFound": "Transaction not found",
+      "missingId": "Missing or invalid transaction ID",
+      "invalidFormData": "Invalid form data",
+      "accountNotFound": "Bank account not found",
+      "defaultCategoryMissing": "Default category not found",
+      "categoryInvalid": "Category is invalid",
+      "categoryNotFound": "Category not found",
+      "invalidAccount": "Invalid bank account",
+      "invalidPayload": "Invalid transactions payload",
+      "emptyPayload": "No transactions to save",
+      "noCategories": "No categories available to assign",
+      "invalidCurrency": "Please select a valid currency",
+      "duplicateCheckFailed": "Couldn't check for duplicate transactions",
+      "invalidRow": "Invalid row data",
+      "categoryRequired": "Category is required: select one or configure a default category",
+      "invalidCategory": "Invalid category",
+      "invalidSnapshot": "Invalid duplicate snapshot",
+      "invalidImport": "Invalid import",
+      "importNotFound": "Import not found",
+      "importAlreadyUndone": "This import was already undone",
+      "importUndoFailed": "Couldn't undo the import",
+      "importUndone": "{deleted, plural, =1 {1 transaction was removed} other {# transactions were removed}}",
+      "aiNoSuggestions": "Gemini could not suggest categories. Please try again.",
+      "aiSuggested": "{assigned} of {total} transactions have a suggested category",
+      "bulk": {
+        "savedAll": "{saved, plural, =1 {Saved 1 transaction successfully} other {Saved # transactions successfully}}",
+        "duplicatesOnly": "{skipped, plural, =1 {1 transaction was already imported} other {# transactions were already imported}}",
+        "savedAndSkipped": "{saved, plural, =1 {Saved 1 transaction} other {Saved # transactions}}, {skipped, plural, =1 {1 skipped as duplicate} other {# skipped as duplicates}}",
+        "savedAndFailed": "{saved, plural, =1 {Saved 1 transaction} other {Saved # transactions}}, {failed, plural, =1 {1 failed} other {# failed}}",
+        "savedSkippedAndFailed": "{saved, plural, =1 {Saved 1 transaction} other {Saved # transactions}}, {skipped, plural, =1 {1 skipped as duplicate} other {# skipped as duplicates}}, {failed, plural, =1 {1 failed} other {# failed}}"
+      }
+    },
+    "errors": {
+      "unauthorized": "Unauthorized: a valid session is required",
+      "invalidCurrency": "Invalid currency",
+      "invalidLanguage": "Invalid language",
+      "unexpected": "Something went wrong. Please try again."
+    }
+  },
+  "Validation": {
+    "auth": {
+      "nameRequired": "A name is required",
+      "nameTooLong": "The name is too long",
+      "emailInvalid": "Please enter a valid email",
+      "emailAlreadyRegistered": "This email is already registered",
+      "passwordMin": "Password must be at least 8 characters",
+      "passwordTooLong": "The password is too long",
+      "passwordRequired": "Please enter your password",
+      "confirmPasswordRequired": "Please confirm your password",
+      "passwordsDoNotMatch": "Passwords do not match"
+    },
+    "bankAccounts": {
+      "bankNameRequired": "Bank name is required",
+      "bankNameTooLong": "Bank name is too long",
+      "accountNameRequired": "An account name is required",
+      "accountNameTooLong": "The account name is too long",
+      "accountNumberRequired": "Account number is required",
+      "accountNumberNumeric": "Account number must contain only numbers",
+      "accountNumberTooLong": "Account number is too long, it can have at most 19 digits",
+      "accountTypeInvalid": "Please select a valid account type",
+      "accountEmailInvalid": "Please enter a valid email",
+      "accountCurrencyInvalid": "Please select a valid currency for this account",
+      "openingBalanceRequired": "Opening balance is required",
+      "openingBalanceFormat": "Invalid format. Only numbers, periods, and commas are allowed",
+      "accountNumberDuplicate": "This account number is already registered",
+      "accountNameDuplicate": "You already have an account registered with this account name"
+    },
+    "categories": {
+      "nameRequired": "Category name is required",
+      "nameTooLong": "Category name is too long",
+      "iconInvalid": "Please select a valid icon",
+      "colorInvalid": "Color must be a valid hex code, e.g. #64748b"
+    },
+    "transactions": {
+      "accountRequired": "Bank account is required",
+      "accountInvalid": "Bank account is invalid",
+      "amountRequired": "Amount is required",
+      "amountFormat": "Amount must be a valid number with up to 2 decimals",
+      "typeInvalid": "Please select a valid transaction type",
+      "descriptionTooLong": "Description is too long",
+      "dateRequired": "Required",
+      "dateInvalid": "Invalid date",
+      "dateFuture": "Can't submit a future date",
+      "currencyInvalid": "Please select a valid currency",
+      "categoryInvalid": "Category is invalid",
+      "snapshotDateRequired": "Snapshot date is required",
+      "snapshotDateInvalid": "Snapshot date is invalid",
+      "snapshotAmountRequired": "Snapshot amount is required",
+      "snapshotAmountInvalid": "Snapshot amount is invalid",
+      "snapshotTypeInvalid": "Snapshot type is invalid",
+      "snapshotReferenceTooLong": "Snapshot reference is too long",
+      "snapshotDescriptionTooLong": "Snapshot description is too long",
+      "snapshotOccurrenceInvalid": "Snapshot occurrence is invalid"
+    },
+    "currency": {
+      "invalid": "Currency must be HNL, USD, or EUR"
+    },
+    "language": {
+      "invalid": "Language must be English or Spanish"
+    }
+  }
+}

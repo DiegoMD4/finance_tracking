@@ -1,3 +1,5 @@
+"use client"
+
 import { Card, CardContent } from "@/components/ui/card"
 import {
   Collapsible,
@@ -5,21 +7,27 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import { Button } from "@/components/ui/button"
-import { cn, formatCurrency, type Currency } from "@/lib/utils"
+import { cn, formatCurrency, formatDate, type Currency } from "@/lib/utils"
 import { TransactionListItem } from "@/types/transactions.types"
 import { ChevronDownIcon } from "lucide-react"
 import TransactionsActions from "./TransactionsActions"
+import { useLocale, useTranslations } from "next-intl"
 
 interface TransactionsCardProps {
   data: TransactionListItem[]
 }
 
 export default function TransactionsCard({ data }: TransactionsCardProps) {
+  const t = useTranslations("Transactions.card")
+  const tTypes = useTranslations("Transactions.types")
+  const locale = useLocale()
+
+  const typeLabel = (type: string) =>
+    type === "income" || type === "expense" ? tTypes(type) : type
+
   if (data.length === 0) {
     return (
-      <p className="px-2 text-sm text-muted-foreground">
-        There are no transactions registered yet.
-      </p>
+      <p className="px-2 text-sm text-muted-foreground">{t("empty")}</p>
     )
   }
 
@@ -48,7 +56,7 @@ export default function TransactionsCard({ data }: TransactionsCardProps) {
                           : "text-red-500"
                       )}
                     >
-                      {transaction.transactionType}
+                      {typeLabel(transaction.transactionType)}
                     </span>
                     <span
                       className={cn(
@@ -58,7 +66,7 @@ export default function TransactionsCard({ data }: TransactionsCardProps) {
                           : "text-red-500" */
                       )}
                     >
-                      {`${formatCurrency(transaction.amount, transaction.transactionCurrency as Currency)}`}
+                      {`${formatCurrency(transaction.amount, transaction.transactionCurrency as Currency, locale)}`}
                     </span>
                   </div>
                   <ChevronDownIcon className="ml-auto h-4 w-4 shrink-0 opacity-50 transition-transform duration-200 group-data-[state=open]:rotate-180" />
@@ -68,35 +76,36 @@ export default function TransactionsCard({ data }: TransactionsCardProps) {
               <CollapsibleContent className="flex flex-col gap-y-4 p-4 pt-2 font-mono text-xs">
                 <ul className="space-y-1.5 border-t border-muted/50 pt-3 text-muted-foreground">
                   <li className="flex justify-between">
-                    <span>Amount:</span>
+                    <span>{t("amount")}</span>
                     <span className="font-bold text-foreground">
                       {formatCurrency(
                         transaction.amount,
-                        transaction.transactionCurrency as Currency
+                        transaction.transactionCurrency as Currency,
+                        locale
                       )}
                     </span>
                   </li>
                   <li className="flex justify-between">
-                    <span>Type:</span>
+                    <span>{t("type")}</span>
                     <span className="font-medium text-foreground capitalize">
-                      {transaction.transactionType}
+                      {typeLabel(transaction.transactionType)}
                     </span>
                   </li>
                   <li className="flex justify-between">
-                    <span>Account:</span>
+                    <span>{t("account")}</span>
                     <span className="font-medium text-foreground">
-                      {transaction.accountName || "Unnamed account"}
+                      {transaction.accountName || t("unnamedAccount")}
                     </span>
                   </li>
                   <li className="flex justify-between">
-                    <span>Bank:</span>
+                    <span>{t("bank")}</span>
                     <span className="font-medium text-foreground">
-                      {transaction.bankName || "Unknown bank"}
+                      {transaction.bankName || t("unknownBank")}
                     </span>
                   </li>
                   {transaction.categoryName && (
                     <li className="flex flex-col gap-y-0.5 pt-1">
-                      <span>Source:</span>
+                      <span>{t("source")}</span>
                       <span className="break-all text-foreground">
                         {transaction.categoryName}
                       </span>
@@ -104,15 +113,15 @@ export default function TransactionsCard({ data }: TransactionsCardProps) {
                   )}
                   {transaction.transactionDescription && (
                     <li className="flex flex-col gap-y-0.5 pt-1">
-                      <span>Description:</span>
+                      <span>{t("description")}</span>
                       <span className="break-all text-foreground">
                         {transaction.transactionDescription}
                       </span>
                     </li>
                   )}
                   <li className="flex justify-between pt-2 text-[10px] opacity-60">
-                    <span>Created:</span>
-                    <span>{transaction.transactionDate}</span>
+                    <span>{t("created")}</span>
+                    <span>{formatDate(transaction.transactionDate, locale)}</span>
                   </li>
                 </ul>
 

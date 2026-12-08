@@ -7,6 +7,7 @@ import FormTransaction from "../../_components/FormTransaction"
 import { UploadBulkTransactionForm } from "../../_components/UploadBulkTransactionForm"
 import type { BankAccounts } from "@/types/bank-accounts.types"
 import type { Category } from "@/types/categories.types"
+import { useTranslations } from "next-intl"
 
 interface NewTransactionClientProps {
   bankAccounts: BankAccounts[]
@@ -19,6 +20,7 @@ export function NewTransactionClient({
   categories,
   defaultCurrency,
 }: NewTransactionClientProps) {
+  const t = useTranslations("Transactions.new")
   const [activeTab, setActiveTab] = useState<"individual" | "bulk">(
     "individual"
   )
@@ -31,14 +33,14 @@ export function NewTransactionClient({
           onClick={() => setActiveTab("individual")}
           className="w-full cursor-pointer sm:w-auto"
         >
-          New transaction
+          {t("individual")}
         </Button>
         <Button
           variant={activeTab === "bulk" ? "default" : "outline"}
           onClick={() => setActiveTab("bulk")}
           className="w-full cursor-pointer sm:w-auto"
         >
-          Bulk upload (bank statement)
+          {t("bulk")}
         </Button>
       </div>
 
