@@ -18,6 +18,11 @@ export type CategoriesValidationKey =
   | "Validation.categories.iconInvalid"
   | "Validation.categories.colorInvalid"
 
+/** Búsqueda libre por nombre de categoría. */
+export interface CategoryFilters {
+  q?: string
+}
+
 export interface Category {
   categoryId: number
   userId: number | null

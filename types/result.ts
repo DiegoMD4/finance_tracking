@@ -20,6 +20,8 @@ export type Result<T> =
 export type Paginated<T> = {
   items: T[]
   hasMore: boolean
+  /** Total de filas que cumplen el filtro (sin paginar). */
+  total: number
 }
 
 export const ok = <T>(data: T): Result<T> => ({ ok: true, data })

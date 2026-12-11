@@ -164,6 +164,7 @@ async function insertTestTransaction({
   transactionDescription = "Transacción de prueba",
   transactionDate = new Date("2026-01-10T00:00:00"),
   transactionCurrency = "HNL",
+  bankReference = null,
   exchangeRate = "1.000000",
   amountInDefaultCurrency = amount,
   defaultCurrencyAtTransaction = "HNL",
@@ -176,6 +177,7 @@ async function insertTestTransaction({
   transactionDescription?: string | null
   transactionDate?: Date
   transactionCurrency?: string
+  bankReference?: string | null
   exchangeRate?: string
   amountInDefaultCurrency?: string
   defaultCurrencyAtTransaction?: string
@@ -191,6 +193,7 @@ async function insertTestTransaction({
       transactionDescription,
       transactionDate,
       transactionCurrency,
+      bankReference,
       exchangeRate,
       amountInDefaultCurrency,
       defaultCurrencyAtTransaction,
@@ -1155,8 +1158,8 @@ describe("transactions queries", () => {
     }
 
     // Cuando: se piden la primera y la segunda página
-    const firstPage = await getTransactionsPaginated(1, 10)
-    const secondPage = await getTransactionsPaginated(2, 10)
+    const firstPage = await getTransactionsPaginated({ page: 1, pageSize: 10 })
+    const secondPage = await getTransactionsPaginated({ page: 2, pageSize: 10 })
 
     // Entonces: la primera trae 10 y avisa que hay más
     expect(firstPage.ok).toBe(true)
@@ -1237,5 +1240,340 @@ describe("transactions queries", () => {
     expect(result.ok).toBe(false)
     if (result.ok) throw new Error("Expected error result")
     expect(result.error.code).toBe("not_found")
+  })
+})
+
+describe("transaction filters", () => {
+  it("TF-01: busca por texto en descripción y referencia bancaria", async () => {
+    // Dado: tres movimientos, dos que contienen "super"
+    const userId = await createTestUser("tf01@test.com")
+    session.userId = userId
+    const accountId = await insertTestAccount(userId)
+    const categoryId = await insertTestCategory(userId)
+
+    await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      transactionDescription: "Supermercado",
+    })
+    await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      transactionDescription: "Gasolina",
+      bankReference: "REF-SUPER-9",
+    })
+    await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      transactionDescription: "Cine",
+    })
+
+    // Cuando: se busca "super"
+    const result = await getTransactionsPaginated({
+      filters: { q: "super", sort: "date_desc" },
+    })
+
+    // Entonces: solo vienen las dos coincidencias y el total las cuenta
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error("Expected ok result")
+    expect(result.data.total).toBe(2)
+    expect(
+      result.data.items.map((item) => item.transactionDescription).sort()
+    ).toEqual(["Gasolina", "Supermercado"])
+  })
+
+  it("TF-02: combina tipo, cuenta y categoría", async () => {
+    // Dado: ingresos y gastos repartidos entre cuentas y categorías
+    const userId = await createTestUser("tf02@test.com")
+    session.userId = userId
+    const accountA = await insertTestAccount(userId, { accountName: "A" })
+    const accountB = await insertTestAccount(userId, { accountName: "B" })
+    const catFood = await insertTestCategory(userId, { name: "Comida" })
+    const catTransport = await insertTestCategory(userId, { name: "Transporte" })
+
+    const expected = await insertTestTransaction({
+      userId,
+      accountId: accountA,
+      categoryId: catFood,
+      transactionType: "income",
+      transactionDescription: "Sueldo",
+    })
+    await insertTestTransaction({
+      userId,
+      accountId: accountA,
+      categoryId: catFood,
+      transactionType: "expense",
+    })
+    await insertTestTransaction({
+      userId,
+      accountId: accountB,
+      categoryId: catTransport,
+      transactionType: "income",
+    })
+
+    // Cuando: se filtra por los tres campos a la vez
+    const result = await getTransactionsPaginated({
+      filters: {
+        type: "income",
+        accountId: accountA,
+        categoryId: catFood,
+        sort: "date_desc",
+      },
+    })
+
+    // Entonces: queda solo la coincidencia exacta
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error("Expected ok result")
+    expect(result.data.total).toBe(1)
+    expect(result.data.items.map((item) => item.id)).toEqual([expected])
+  })
+
+  it("TF-03: aplica un rango de fechas inclusivo", async () => {
+    // Dado: movimientos en enero y febrero
+    const userId = await createTestUser("tf03@test.com")
+    session.userId = userId
+    const accountId = await insertTestAccount(userId)
+    const categoryId = await insertTestCategory(userId)
+
+    await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      transactionDate: new Date("2026-01-01T00:00:00"),
+    })
+    const inRange = await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      transactionDate: new Date("2026-01-15T00:00:00"),
+    })
+    await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      transactionDate: new Date("2026-02-01T00:00:00"),
+    })
+
+    // Cuando: se filtra del 10 al 31 de enero
+    const result = await getTransactionsPaginated({
+      filters: { from: "2026-01-10", to: "2026-01-31", sort: "date_desc" },
+    })
+
+    // Entonces: solo entra el movimiento dentro del rango (extremos incluidos)
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error("Expected ok result")
+    expect(result.data.total).toBe(1)
+    expect(result.data.items[0].id).toBe(inRange)
+  })
+
+  it("TF-04: filtra por monto en la moneda por defecto", async () => {
+    // Dado: un monto equivalente de 2500 y otro de 100 en moneda por defecto
+    const userId = await createTestUser("tf04@test.com")
+    session.userId = userId
+    const accountId = await insertTestAccount(userId)
+    const categoryId = await insertTestCategory(userId)
+
+    await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      amount: "100.00",
+      amountInDefaultCurrency: "100.00",
+    })
+    const converted = await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      amount: "100.00",
+      transactionCurrency: "USD",
+      exchangeRate: "25.000000",
+      amountInDefaultCurrency: "2500.00",
+    })
+
+    // Cuando: se pide el rango 2000..3000
+    const result = await getTransactionsPaginated({
+      filters: { minAmount: 2000, maxAmount: 3000, sort: "date_desc" },
+    })
+
+    // Entonces: solo coincide el monto convertido
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error("Expected ok result")
+    expect(result.data.total).toBe(1)
+    expect(result.data.items[0].id).toBe(converted)
+  })
+
+  it("TF-05: filtra por moneda original", async () => {
+    // Dado: un movimiento en HNL y otro en USD
+    const userId = await createTestUser("tf05@test.com")
+    session.userId = userId
+    const accountId = await insertTestAccount(userId)
+    const categoryId = await insertTestCategory(userId)
+
+    await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      transactionCurrency: "HNL",
+    })
+    const usd = await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      transactionCurrency: "USD",
+    })
+
+    // Cuando: se filtra por USD
+    const result = await getTransactionsPaginated({
+      filters: { currency: "USD", sort: "date_desc" },
+    })
+
+    // Entonces: solo queda el movimiento en USD
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error("Expected ok result")
+    expect(result.data.total).toBe(1)
+    expect(result.data.items[0].id).toBe(usd)
+  })
+
+  it("TF-06: ordena por fecha y por monto", async () => {
+    // Dado: tres movimientos con fechas y montos distintos
+    const userId = await createTestUser("tf06@test.com")
+    session.userId = userId
+    const accountId = await insertTestAccount(userId)
+    const categoryId = await insertTestCategory(userId)
+
+    await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      amount: "30.00",
+      transactionDate: new Date("2026-01-01T00:00:00"),
+    })
+    await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      amount: "10.00",
+      transactionDate: new Date("2026-01-02T00:00:00"),
+    })
+    await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      amount: "20.00",
+      transactionDate: new Date("2026-01-03T00:00:00"),
+    })
+
+    // Cuando: se pide orden por monto ascendente
+    const byAmount = await getTransactionsPaginated({
+      filters: { sort: "amount_asc" },
+    })
+    // Y: por fecha ascendente
+    const byDate = await getTransactionsPaginated({
+      filters: { sort: "date_asc" },
+    })
+
+    // Entonces: cada orden respeta el criterio
+    expect(byAmount.ok).toBe(true)
+    if (!byAmount.ok) throw new Error("Expected ok result")
+    expect(byAmount.data.items.map((item) => item.amount)).toEqual([
+      "10.00",
+      "20.00",
+      "30.00",
+    ])
+
+    expect(byDate.ok).toBe(true)
+    if (!byDate.ok) throw new Error("Expected ok result")
+    expect(byDate.data.items.map((item) => item.transactionDate)).toEqual([
+      "01-01-2026",
+      "02-01-2026",
+      "03-01-2026",
+    ])
+  })
+
+  it("TF-07: total y hasMore se calculan sobre el filtro", async () => {
+    // Dado: cinco movimientos, tres de tipo gasto
+    const userId = await createTestUser("tf07@test.com")
+    session.userId = userId
+    const accountId = await insertTestAccount(userId)
+    const categoryId = await insertTestCategory(userId)
+
+    for (let i = 0; i < 3; i += 1) {
+      await insertTestTransaction({
+        userId,
+        accountId,
+        categoryId,
+        transactionType: "expense",
+      })
+    }
+    for (let i = 0; i < 2; i += 1) {
+      await insertTestTransaction({
+        userId,
+        accountId,
+        categoryId,
+        transactionType: "income",
+      })
+    }
+
+    // Cuando: se pagina de a 2 sobre los gastos
+    const firstPage = await getTransactionsPaginated({
+      filters: { type: "expense", sort: "date_desc" },
+      page: 1,
+      pageSize: 2,
+    })
+    const secondPage = await getTransactionsPaginated({
+      filters: { type: "expense", sort: "date_desc" },
+      page: 2,
+      pageSize: 2,
+    })
+
+    // Entonces: el total ignora la página y hasMore refleja el resto
+    expect(firstPage.ok).toBe(true)
+    if (!firstPage.ok) throw new Error("Expected ok result")
+    expect(firstPage.data.total).toBe(3)
+    expect(firstPage.data.items).toHaveLength(2)
+    expect(firstPage.data.hasMore).toBe(true)
+
+    expect(secondPage.ok).toBe(true)
+    if (!secondPage.ok) throw new Error("Expected ok result")
+    expect(secondPage.data.items).toHaveLength(1)
+    expect(secondPage.data.hasMore).toBe(false)
+  })
+
+  it("TF-08: no mezcla movimientos de otros usuarios", async () => {
+    // Dado: una coincidencia propia y otra de otro usuario
+    const userId = await createTestUser("tf08@test.com")
+    const otherId = await createTestUser("tf08-other@test.com")
+    session.userId = userId
+    const accountId = await insertTestAccount(userId)
+    const categoryId = await insertTestCategory(userId)
+    const otherAccountId = await insertTestAccount(otherId)
+    const otherCategoryId = await insertTestCategory(otherId)
+
+    await insertTestTransaction({
+      userId,
+      accountId,
+      categoryId,
+      transactionDescription: "Farmacia",
+    })
+    await insertTestTransaction({
+      userId: otherId,
+      accountId: otherAccountId,
+      categoryId: otherCategoryId,
+      transactionDescription: "Farmacia",
+    })
+
+    // Cuando: se busca por ese texto
+    const result = await getTransactionsPaginated({
+      filters: { q: "Farmacia", sort: "date_desc" },
+    })
+
+    // Entonces: solo aparece la del usuario de la sesión
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error("Expected ok result")
+    expect(result.data.total).toBe(1)
+    expect(result.data.items[0].userId).toBe(userId)
   })
 })

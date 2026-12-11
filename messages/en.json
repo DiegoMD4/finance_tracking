@@ -12,7 +12,8 @@
     "pagination": {
       "rowsPerPage": "Rows per page",
       "previous": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "total": "{count, plural, =0 {No results} one {# result} other {# results}}"
     }
   },
   "Currencies": {
@@ -203,6 +204,16 @@
   "BankAccounts": {
     "title": "Your bank accounts",
     "add": "Add bank account",
+    "empty": {
+      "title": "No bank accounts match your search",
+      "description": "Check the spelling or try a shorter search term.",
+      "clear": "Clear search"
+    },
+    "filters": {
+      "searchLabel": "Search bank accounts",
+      "searchPlaceholder": "Name, bank, number or email…",
+      "clearSearch": "Clear search"
+    },
     "accountTypes": {
       "savings": "Savings account",
       "checking": "Checking account",
@@ -223,7 +234,7 @@
       "openingBalance": "Opening Balance",
       "createdAt": "Created At",
       "actions": "Actions",
-      "empty": "There is not accounts created for this user"
+      "empty": "There are no bank accounts yet."
     },
     "card": {
       "empty": "There are no bank accounts registered yet.",
@@ -289,15 +300,26 @@
   "Categories": {
     "title": "Categories",
     "new": "New category",
+    "resultsCount": "{count, plural, =0 {No categories} one {# category} other {# categories}}",
+    "empty": {
+      "title": "No categories match your search",
+      "description": "Check the spelling or try a shorter search term.",
+      "clear": "Clear search"
+    },
+    "filters": {
+      "searchLabel": "Search categories",
+      "searchPlaceholder": "Search by name…",
+      "clearSearch": "Clear search"
+    },
     "table": {
       "icon": "Icon",
       "name": "Name",
       "color": "Color",
       "actions": "Actions",
-      "empty": "There is no categories created for this user"
+      "empty": "There are no categories yet."
     },
     "card": {
-      "empty": "There is no categories created for this user.",
+      "empty": "There are no categories yet.",
       "color": "Color:"
     },
     "actions": {
@@ -341,6 +363,45 @@
     "title": "Transactions",
     "importHistory": "Import history",
     "newTransaction": "New transaction",
+    "empty": {
+      "title": "No transactions match your filters",
+      "description": "Try a different search, a wider date range, or remove some filters.",
+      "clear": "Clear all filters"
+    },
+    "filters": {
+      "searchLabel": "Search transactions",
+      "searchPlaceholder": "Description…",
+      "clearSearch": "Clear search",
+      "filters": "Filters",
+      "moreFilters": "More filters",
+      "clearAll": "Clear all",
+      "title": "Filter transactions",
+      "description": "Narrow the list by type, account, date, category and amount.",
+      "done": "Show results",
+      "type": "Type",
+      "allTypes": "All types",
+      "account": "Account",
+      "allAccounts": "All accounts",
+      "unnamedAccount": "Unnamed account",
+      "category": "Category",
+      "allCategories": "All categories",
+      "dates": "Date range",
+      "anyDate": "Any date",
+      "clearDates": "Clear dates",
+      "amount": "Amount ({currency})",
+      "minAmount": "Min",
+      "maxAmount": "Max",
+      "clearAmount": "Clear amount",
+      "currency": "Currency",
+      "allCurrencies": "Any currency",
+      "sort": "Sort by",
+      "sortOptions": {
+        "date_desc": "Newest first",
+        "date_asc": "Oldest first",
+        "amount_desc": "Highest amount",
+        "amount_asc": "Lowest amount"
+      }
+    },
     "types": {
       "income": "Income",
       "expense": "Expense"

@@ -79,7 +79,7 @@ describe("BankAccountsTable (UI-11)", () => {
     renderTable([])
 
     expect(
-      screen.getByText(/there is not accounts created for this user/i)
+      screen.getByText(/there are no bank accounts yet/i)
     ).toBeInTheDocument()
   })
 
@@ -119,7 +119,7 @@ describe("BankAccountsTable (UI-11)", () => {
     expect(screen.getByText("Nombre de la cuenta")).toBeInTheDocument()
     expect(screen.getByText("Correo asociado")).toBeInTheDocument()
     expect(
-      screen.getByText("No hay cuentas creadas para este usuario")
+      screen.getByText("Aún no hay cuentas bancarias.")
     ).toBeInTheDocument()
   })
 })

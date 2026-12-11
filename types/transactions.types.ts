@@ -2,6 +2,31 @@ import type { DedupeSnapshot } from "@/lib/parsers/types"
 
 export type TransactionType = "income" | "expense"
 
+export type TransactionSort =
+  | "date_desc"
+  | "date_asc"
+  | "amount_desc"
+  | "amount_asc"
+
+/**
+ * Filtros del listado. Todos opcionales: el listado sin filtros es el caso
+ * por defecto. Los rangos de fecha son `YYYY-MM-DD` inclusivos y el rango de
+ * monto se aplica sobre `amountInDefaultCurrency`.
+ */
+export interface TransactionFilters {
+  q?: string
+  type?: TransactionType
+  accountId?: number
+  categoryId?: number
+  from?: string
+  to?: string
+  minAmount?: number
+  maxAmount?: number
+  /** Moneda original de la transacción (`HNL` | `USD` | `EUR`). */
+  currency?: string
+  sort: TransactionSort
+}
+
 export type TransactionsMessageKey =
   | "ServerMessages.transactions.created"
   | "ServerMessages.transactions.updated"

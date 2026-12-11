@@ -12,7 +12,8 @@
     "pagination": {
       "rowsPerPage": "Filas por página",
       "previous": "Anterior",
-      "next": "Siguiente"
+      "next": "Siguiente",
+      "total": "{count, plural, =0 {Sin resultados} one {# resultado} other {# resultados}}"
     }
   },
   "Currencies": {
@@ -203,6 +204,16 @@
   "BankAccounts": {
     "title": "Tus cuentas bancarias",
     "add": "Agregar cuenta bancaria",
+    "empty": {
+      "title": "Ninguna cuenta coincide con la búsqueda",
+      "description": "Revisa la ortografía o prueba con un término más corto.",
+      "clear": "Limpiar búsqueda"
+    },
+    "filters": {
+      "searchLabel": "Buscar cuentas bancarias",
+      "searchPlaceholder": "Nombre, banco, número o correo…",
+      "clearSearch": "Limpiar búsqueda"
+    },
     "accountTypes": {
       "savings": "Cuenta de ahorros",
       "checking": "Cuenta corriente",
@@ -223,7 +234,7 @@
       "openingBalance": "Saldo inicial",
       "createdAt": "Creada el",
       "actions": "Acciones",
-      "empty": "No hay cuentas creadas para este usuario"
+      "empty": "Aún no hay cuentas bancarias."
     },
     "card": {
       "empty": "Aún no hay cuentas bancarias registradas.",
@@ -289,15 +300,26 @@
   "Categories": {
     "title": "Categorías",
     "new": "Nueva categoría",
+    "resultsCount": "{count, plural, =0 {Sin categorías} one {# categoría} other {# categorías}}",
+    "empty": {
+      "title": "Ninguna categoría coincide con la búsqueda",
+      "description": "Revisa la ortografía o prueba con un término más corto.",
+      "clear": "Limpiar búsqueda"
+    },
+    "filters": {
+      "searchLabel": "Buscar categorías",
+      "searchPlaceholder": "Buscar por nombre…",
+      "clearSearch": "Limpiar búsqueda"
+    },
     "table": {
       "icon": "Icono",
       "name": "Nombre",
       "color": "Color",
       "actions": "Acciones",
-      "empty": "No hay categorías creadas para este usuario"
+      "empty": "Aún no hay categorías."
     },
     "card": {
-      "empty": "No hay categorías creadas para este usuario.",
+      "empty": "Aún no hay categorías.",
       "color": "Color:"
     },
     "actions": {
@@ -341,6 +363,45 @@
     "title": "Transacciones",
     "importHistory": "Historial de importaciones",
     "newTransaction": "Nueva transacción",
+    "empty": {
+      "title": "Ninguna transacción coincide con los filtros",
+      "description": "Prueba otra búsqueda, un rango de fechas más amplio o quita algunos filtros.",
+      "clear": "Limpiar todos los filtros"
+    },
+    "filters": {
+      "searchLabel": "Buscar transacciones",
+      "searchPlaceholder": "Descripción…",
+      "clearSearch": "Limpiar búsqueda",
+      "filters": "Filtros",
+      "moreFilters": "Más filtros",
+      "clearAll": "Limpiar todo",
+      "title": "Filtrar transacciones",
+      "description": "Acota la lista por tipo, cuenta, fecha, categoría y monto.",
+      "done": "Ver resultados",
+      "type": "Tipo",
+      "allTypes": "Todos los tipos",
+      "account": "Cuenta",
+      "allAccounts": "Todas las cuentas",
+      "unnamedAccount": "Cuenta sin nombre",
+      "category": "Categoría",
+      "allCategories": "Todas las categorías",
+      "dates": "Rango de fechas",
+      "anyDate": "Cualquier fecha",
+      "clearDates": "Limpiar fechas",
+      "amount": "Monto ({currency})",
+      "minAmount": "Mín.",
+      "maxAmount": "Máx.",
+      "clearAmount": "Limpiar monto",
+      "currency": "Moneda",
+      "allCurrencies": "Cualquier moneda",
+      "sort": "Ordenar por",
+      "sortOptions": {
+        "date_desc": "Más recientes primero",
+        "date_asc": "Más antiguas primero",
+        "amount_desc": "Monto mayor",
+        "amount_asc": "Monto menor"
+      }
+    },
     "types": {
       "income": "Ingreso",
       "expense": "Gasto"

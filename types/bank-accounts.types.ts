@@ -25,6 +25,11 @@ export type BankAccountsValidationKey =
   | "Validation.bankAccounts.accountNumberDuplicate"
   | "Validation.bankAccounts.accountNameDuplicate"
 
+/** Búsqueda libre sobre nombre, banco, número y correo de la cuenta. */
+export interface BankAccountFilters {
+  q?: string
+}
+
 export interface BankAccounts {
   updatedAt: Date | null
   createdAt: Date

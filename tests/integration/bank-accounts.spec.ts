@@ -530,7 +530,7 @@ describe("bank account queries", () => {
     }
 
     // Cuando: se pide la primera página
-    const result = await getBankAccountsPaginated(1, 5)
+    const result = await getBankAccountsPaginated({ page: 1, pageSize: 5 })
 
     // Entonces: devuelve 5 items y no hay más páginas
     expect(result.ok).toBe(true)
@@ -552,7 +552,7 @@ describe("bank account queries", () => {
     }
 
     // Cuando: se pide la primera página
-    const result = await getBankAccountsPaginated(1, 5)
+    const result = await getBankAccountsPaginated({ page: 1, pageSize: 5 })
 
     // Entonces: devuelve 5 items y marca que hay más
     expect(result.ok).toBe(true)
@@ -609,5 +609,102 @@ describe("bank account queries", () => {
     if (result.ok) throw new Error("Expected error result")
 
     expect(result.error.code).toBe("not_found")
+  })
+})
+
+describe("bank account filters", () => {
+  it("BF-01: busca por nombre, banco, número y correo", async () => {
+    // Dado: tres cuentas con datos distinguibles
+    const userId = await createTestUser("bf01@test.com")
+    session.userId = userId
+
+    await insertTestAccount(userId, {
+      accountNumber: "1111000011110000",
+      bankName: "Banco Uno",
+      accountName: "Ahorros viaje",
+      accountEmail: "viaje@test.com",
+    })
+    const byBank = await insertTestAccount(userId, {
+      accountNumber: "2222000022220000",
+      bankName: "Banco Atlántida",
+      accountName: "Nómina",
+      accountEmail: "nomina@test.com",
+    })
+    const byEmail = await insertTestAccount(userId, {
+      accountNumber: "3333000033330000",
+      bankName: "Banco Tres",
+      accountName: "Emergencias",
+      accountEmail: "colchon@test.com",
+    })
+
+    // Cuando: se busca por banco y por correo
+    const bankResult = await getBankAccountsPaginated({
+      filters: { q: "atlántida" },
+    })
+    const emailResult = await getBankAccountsPaginated({
+      filters: { q: "colchon" },
+    })
+
+    // Entonces: cada búsqueda encuentra su cuenta
+    expect(bankResult.ok).toBe(true)
+    if (!bankResult.ok) throw new Error("Expected ok result")
+    expect(bankResult.data.total).toBe(1)
+    expect(bankResult.data.items[0].id).toBe(byBank)
+
+    expect(emailResult.ok).toBe(true)
+    if (!emailResult.ok) throw new Error("Expected ok result")
+    expect(emailResult.data.total).toBe(1)
+    expect(emailResult.data.items[0].id).toBe(byEmail)
+  })
+
+  it("BF-02: devuelve total 0 cuando no hay coincidencias", async () => {
+    // Dado: una cuenta que no coincide con la búsqueda
+    const userId = await createTestUser("bf02@test.com")
+    session.userId = userId
+    await insertTestAccount(userId, { accountName: "Ahorros" })
+
+    // Cuando: se busca un texto inexistente
+    const result = await getBankAccountsPaginated({
+      filters: { q: "inexistente" },
+    })
+
+    // Entonces: la lista viene vacía y el total es cero
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error("Expected ok result")
+    expect(result.data.items).toHaveLength(0)
+    expect(result.data.total).toBe(0)
+    expect(result.data.hasMore).toBe(false)
+  })
+
+  it("BF-03: no devuelve cuentas eliminadas ni de otros usuarios", async () => {
+    // Dado: una cuenta eliminada, una de otro usuario y una propia
+    const userId = await createTestUser("bf03@test.com")
+    const otherId = await createTestUser("bf03-other@test.com")
+    session.userId = userId
+
+    await insertTestAccount(userId, {
+      accountNumber: "4444000044440000",
+      accountName: "Viaje borrada",
+      deletedAt: new Date(),
+    })
+    await insertTestAccount(otherId, {
+      accountNumber: "5555000055550000",
+      accountName: "Viaje ajena",
+    })
+    const own = await insertTestAccount(userId, {
+      accountNumber: "6666000066660000",
+      accountName: "Viaje propia",
+    })
+
+    // Cuando: se busca "viaje"
+    const result = await getBankAccountsPaginated({
+      filters: { q: "viaje" },
+    })
+
+    // Entonces: solo aparece la propia y activa
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error("Expected ok result")
+    expect(result.data.total).toBe(1)
+    expect(result.data.items[0].id).toBe(own)
   })
 })

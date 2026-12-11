@@ -73,9 +73,7 @@ describe("TableCategories (UI-13)", () => {
   it("shows the empty state when there are no categories", () => {
     renderTable([])
 
-    expect(
-      screen.getByText(/there is no categories created for this user/i)
-    ).toBeInTheDocument()
+    expect(screen.getByText(/there are no categories yet/i)).toBeInTheDocument()
   })
 
   it("navigates to the category detail from the actions menu", async () => {
@@ -125,8 +123,6 @@ describe("TableCategories (UI-13)", () => {
 
     expect(screen.getByText("Icono")).toBeInTheDocument()
     expect(screen.getByText("Nombre")).toBeInTheDocument()
-    expect(
-      screen.getByText("No hay categorías creadas para este usuario")
-    ).toBeInTheDocument()
+    expect(screen.getByText("Aún no hay categorías.")).toBeInTheDocument()
   })
 })

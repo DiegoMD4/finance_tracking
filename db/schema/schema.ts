@@ -49,7 +49,10 @@ export const bankAccounts = mysqlTable("bank_accounts", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   ...timestamps,
-})
+}, (table) => [
+  // Listado y búsqueda: siempre acotado por usuario y ordenado por alta.
+  index("bank_accounts_user_created_idx").on(table.userId, table.createdAt),
+])
 
 /**
  * Una fila por **evento** de importación masiva (no por documento).
@@ -170,6 +173,16 @@ export const transactions = mysqlTable("transactions", {
   ),
   // Deshacer una importación borra por lote.
   index("transactions_import_batch_idx").on(table.importBatchId),
+  // Listado, rango y orden por fecha (filtros de la URL).
+  index("transactions_user_date_idx").on(
+    table.userId,
+    table.transactionDate
+  ),
+  // Orden y rango de monto en la moneda por defecto.
+  index("transactions_user_amount_idx").on(
+    table.userId,
+    table.amountInDefaultCurrency
+  ),
 ])
 
 export const currencies = mysqlTable("currencies", {
@@ -190,4 +203,7 @@ export const categories = mysqlTable("categories", {
   name: varchar("name", { length: 256 }).notNull(),
   icon: varchar("icon", { length: 50 }),
   color: varchar("color", { length: 7 }),
-})
+}, (table) => [
+  // Listado alfabético acotado por usuario (incluye las globales vía OR).
+  index("categories_user_name_idx").on(table.userId, table.name),
+])

@@ -3,19 +3,26 @@ import { categories } from "@/db/schema/schema"
 import { DEFAULT_CATEGORY_NAME } from "@/lib/categories"
 import { getSessionUserId } from "@/lib/jwt"
 import { err, ok, type Result } from "@/types/result"
-import type { Category } from "@/types/categories.types"
-import { and, eq, isNull, or } from "drizzle-orm"
+import type { Category, CategoryFilters } from "@/types/categories.types"
+import { and, asc, eq, isNull, like, or } from "drizzle-orm"
+import { containsPattern } from "@/lib/filters/params"
 
 export const getCategoriesForUser = async (
-  userId: number
+  userId: number,
+  filters: CategoryFilters = {}
 ): Promise<Result<Category[]>> => {
   try {
+    const conditions = [or(eq(categories.userId, userId), isNull(categories.userId))!]
+
+    if (filters.q) {
+      conditions.push(like(categories.name, containsPattern(filters.q)))
+    }
+
     const res = await db
       .select()
       .from(categories)
-      .where(
-        or(eq(categories.userId, userId), isNull(categories.userId))
-      )
+      .where(and(...conditions))
+      .orderBy(asc(categories.name), asc(categories.categoryId))
     return ok(res)
   } catch (error) {
     console.error("❌ Error: ", error)
@@ -23,13 +30,15 @@ export const getCategoriesForUser = async (
   }
 }
 
-export const getCategories = async (): Promise<Result<Category[]>> => {
+export const getCategories = async (
+  filters: CategoryFilters = {}
+): Promise<Result<Category[]>> => {
   const userId = await getSessionUserId()
   if (!userId) {
     return err("unauthorized", "A valid session is required")
   }
 
-  return getCategoriesForUser(userId)
+  return getCategoriesForUser(userId, filters)
 }
 
 export const getCategoryById = async ({

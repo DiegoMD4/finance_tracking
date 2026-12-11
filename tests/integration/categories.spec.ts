@@ -599,3 +599,69 @@ describe("category queries", () => {
     expect(result.error.code).toBe("not_found")
   })
 })
+
+describe("category filters", () => {
+  it("CF-01: ordena alfabéticamente por nombre", async () => {
+    // Dado: categorías insertadas fuera de orden
+    const userId = await createTestUser("cf01@test.com")
+    session.userId = userId
+
+    await insertTestCategory(userId, { name: "Zeta" })
+    await insertTestCategory(userId, { name: "Alfa" })
+    await insertTestCategory(userId, { name: "Médico" })
+
+    // Cuando: se listan las categorías
+    const result = await getCategories()
+
+    // Entonces: vienen ordenadas por nombre
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error("Expected ok result")
+    expect(result.data.map((category) => category.name)).toEqual([
+      "Alfa",
+      "Médico",
+      "Zeta",
+    ])
+  })
+
+  it("CF-02: busca por nombre (propias y globales)", async () => {
+    // Dado: una categoría propia y una global que coinciden
+    const userId = await createTestUser("cf02@test.com")
+    session.userId = userId
+
+    await insertTestCategory(userId, { name: "Transporte propio" })
+    await insertTestCategory(null, { name: "Transporte global" })
+    await insertTestCategory(userId, { name: "Comida" })
+
+    // Cuando: se busca "transporte"
+    const result = await getCategories({ q: "transporte" })
+
+    // Entonces: solo vienen las coincidencias
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error("Expected ok result")
+    expect(result.data).toHaveLength(2)
+    expect(result.data.map((category) => category.name)).toEqual([
+      "Transporte global",
+      "Transporte propio",
+    ])
+  })
+
+  it("CF-03: no mezcla categorías de otros usuarios", async () => {
+    // Dado: una categoría ajena y una propia con el mismo nombre
+    const userId = await createTestUser("cf03@test.com")
+    const otherId = await createTestUser("cf03-other@test.com")
+    session.userId = userId
+
+    await insertTestCategory(userId, { name: "Viajes propios" })
+    await insertTestCategory(otherId, { name: "Viajes ajenos" })
+
+    // Cuando: se busca "viajes"
+    const result = await getCategories({ q: "viajes" })
+
+    // Entonces: solo aparece la del usuario
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error("Expected ok result")
+    expect(result.data.map((category) => category.name)).toEqual([
+      "Viajes propios",
+    ])
+  })
+})

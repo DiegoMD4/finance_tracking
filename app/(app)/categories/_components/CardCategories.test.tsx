@@ -61,9 +61,7 @@ describe("CardCategories (UI-14)", () => {
   it("shows the empty state when there are no categories", () => {
     renderCard([])
 
-    expect(
-      screen.getByText(/there is no categories created for this user/i)
-    ).toBeInTheDocument()
+    expect(screen.getByText(/there are no categories yet/i)).toBeInTheDocument()
   })
 
   it("renders the category names", () => {
@@ -118,8 +116,6 @@ describe("CardCategories (UI-14)", () => {
     expect(
       await screen.findByRole("button", { name: "Editar" })
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole("button", { name: "Eliminar" })
-    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Eliminar" })).toBeInTheDocument()
   })
 })

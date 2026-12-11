@@ -6,14 +6,31 @@ import {
   transactions,
 } from "@/db/schema/schema"
 import { err, ok, type Paginated, type Result } from "@/types/result"
-import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm"
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  like,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm"
 import { getSessionUserId } from "@/lib/jwt"
+import { DEFAULT_TRANSACTION_SORT } from "@/lib/filters/transactions"
+import { containsPattern, type ListQuery } from "@/lib/filters/params"
 import type {
   ImportBatchSummary,
   Transaction,
+  TransactionFilters,
   TransactionListItem,
+  TransactionSort,
+  TransactionType,
 } from "@/types/transactions.types"
-import type { TransactionType } from "@/types/transactions.types"
 
 export const getTransactions = async (): Promise<
   Result<TransactionListItem[]>
@@ -57,17 +74,109 @@ export const getTransactions = async (): Promise<
   }
 }
 
+/** Condiciones de listado: siempre acotadas por el dueño de la sesión. */
+function buildTransactionConditions(
+  userId: number,
+  filters: TransactionFilters
+) {
+  const conditions = [eq(transactions.userId, userId)]
+
+  if (filters.q) {
+    const pattern = containsPattern(filters.q)
+    conditions.push(
+      or(
+        like(transactions.transactionDescription, pattern),
+        like(transactions.bankReference, pattern)
+      )!
+    )
+  }
+
+  if (filters.type) {
+    conditions.push(eq(transactions.transactionType, filters.type))
+  }
+
+  if (filters.accountId) {
+    conditions.push(eq(transactions.accountId, filters.accountId))
+  }
+
+  if (filters.categoryId) {
+    conditions.push(eq(transactions.categoryId, filters.categoryId))
+  }
+
+  if (filters.from) {
+    conditions.push(sql`${transactions.transactionDate} >= ${filters.from}`)
+  }
+
+  if (filters.to) {
+    conditions.push(sql`${transactions.transactionDate} <= ${filters.to}`)
+  }
+
+  if (filters.minAmount !== undefined) {
+    conditions.push(
+      gte(transactions.amountInDefaultCurrency, filters.minAmount.toFixed(2))
+    )
+  }
+
+  if (filters.maxAmount !== undefined) {
+    conditions.push(
+      lte(transactions.amountInDefaultCurrency, filters.maxAmount.toFixed(2))
+    )
+  }
+
+  if (filters.currency) {
+    conditions.push(eq(transactions.transactionCurrency, filters.currency))
+  }
+
+  return conditions
+}
+
+/** Orden estable: el `id` desempata para que la paginación no se repita. */
+function buildTransactionOrder(sort: TransactionSort) {
+  switch (sort) {
+    case "date_asc":
+      return [asc(transactions.transactionDate), asc(transactions.id)]
+    case "amount_desc":
+      return [
+        desc(transactions.amountInDefaultCurrency),
+        desc(transactions.id),
+      ]
+    case "amount_asc":
+      return [asc(transactions.amountInDefaultCurrency), asc(transactions.id)]
+    case "date_desc":
+    default:
+      return [desc(transactions.transactionDate), desc(transactions.id)]
+  }
+}
+
 export const getTransactionsPaginated = async (
-  page = 1,
-  pageSize = 10
+  query: Partial<ListQuery<TransactionFilters>> = {}
 ): Promise<Result<Paginated<TransactionListItem>>> => {
   const userId = await getSessionUserId()
   if (!userId) {
     return err("unauthorized", "A valid session is required")
   }
 
+  const {
+    filters = { sort: DEFAULT_TRANSACTION_SORT },
+    page: rawPage = 1,
+    pageSize: rawPageSize = 10,
+  } = query
+
+  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1
+  const pageSize =
+    Number.isInteger(rawPageSize) && rawPageSize > 0 ? rawPageSize : 10
+
   try {
-    const res = await db
+    const conditions = buildTransactionConditions(userId, filters)
+
+    const [countRow] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(transactions)
+      .where(and(...conditions))
+
+    const total = Number(countRow?.count ?? 0)
+
+    const items = await db
       .select({
         id: transactions.id,
         userId: transactions.userId,
@@ -89,15 +198,12 @@ export const getTransactionsPaginated = async (
       .from(transactions)
       .leftJoin(bankAccounts, eq(transactions.accountId, bankAccounts.id))
       .leftJoin(categories, eq(transactions.categoryId, categories.categoryId))
-      .where(eq(transactions.userId, userId))
-      .orderBy(desc(transactions.transactionDate))
-      .limit(pageSize + 1)
+      .where(and(...conditions))
+      .orderBy(...buildTransactionOrder(filters.sort ?? DEFAULT_TRANSACTION_SORT))
+      .limit(pageSize)
       .offset((page - 1) * pageSize)
 
-    const hasMore = res.length > pageSize
-    const items = hasMore ? res.slice(0, pageSize) : res
-
-    return ok({ items, hasMore })
+    return ok({ items, hasMore: page * pageSize < total, total })
   } catch (error) {
     console.error("❌ Error: ", error)
 
